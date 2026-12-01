@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping, MutableMapping
 import logging
+import re
 from typing import Any
 
 from aiopnsense.exceptions import OPNsenseError
@@ -22,6 +23,7 @@ from .helpers import dict_get
 from .repair_reconciliation import record_desired_entities
 
 _LOGGER: logging.Logger = logging.getLogger(__name__)
+_PATCH_RELEASE_VERSION = re.compile(r"([0-9]+(?:\.[0-9]+)+)p[0-9]+")
 
 
 def _build_firmware_update_entity_description() -> UpdateEntityDescription:
@@ -189,7 +191,16 @@ class OPNsenseFirmwareUpdatesAvailableUpdate(OPNsenseUpdate):
         product_class = self._get_product_class(product_series)
 
         if product_series and product_latest and product_class:
-            self._attr_release_url = f"https://github.com/opnsense/changelog/blob/master/{product_class}/{product_series}/{product_latest.split('+')[0].split('_')[0]}"
+            changelog_version = product_latest.split("+", 1)[0].split("_", 1)[0]
+            # OPNsense includes patch notes in the base release's changelog.
+            if match := _PATCH_RELEASE_VERSION.fullmatch(changelog_version):
+                changelog_version = match[1]
+                if changelog_version == f"{product_series}.0":
+                    changelog_version = product_series
+            self._attr_release_url = (
+                "https://github.com/opnsense/changelog/blob/master/"
+                f"{product_class}/{product_series}/{changelog_version}"
+            )
         else:
             self._attr_release_url = (
                 self.config_entry.data.get("url", None) + "/ui/core/firmware#changelog"

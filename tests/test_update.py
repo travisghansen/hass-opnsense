@@ -836,6 +836,45 @@ async def test_handle_coordinator_update_update_normalizes_product_latest(
     assert "community/2.1" in ent.release_url
 
 
+@pytest.mark.parametrize(
+    ("series", "latest", "changelog_path"),
+    [
+        ("26.7", "26.7.10p1", "community/26.7/26.7.10"),
+        ("26.10", "26.10.0p1", "business/26.10/26.10"),
+    ],
+)
+def test_firmware_patch_release_url(
+    firmware_install_entity: OPNsenseFirmwareUpdatesAvailableUpdate,
+    series: str,
+    latest: str,
+    changelog_path: str,
+) -> None:
+    """Link to the base changelog while retaining the full patch version.
+
+    Args:
+        firmware_install_entity (OPNsenseFirmwareUpdatesAvailableUpdate): Update entity.
+        series (str): Firmware series advertised by the Firewall.
+        latest (str): Patch version from the Firewall's package check.
+        changelog_path (str): Path to the base release in the OPNsense changelog.
+    """
+    entity = firmware_install_entity
+    entity.coordinator.data = _firmware_update_state(
+        product_version=series,
+        product_latest=series,
+        product_series=series,
+        status="update",
+        upgrade_packages=[{"name": "opnsense", "new_version": latest}],
+    )
+    object.__setattr__(entity, "async_write_ha_state", lambda: None)
+
+    entity._handle_coordinator_update()
+
+    assert entity.latest_version == latest
+    assert (
+        entity.release_url == f"https://github.com/opnsense/changelog/blob/master/{changelog_path}"
+    )
+
+
 def test_handle_coordinator_update_release_url_fallback_when_product_class_none(
     make_config_entry: Callable[..., MockConfigEntry],
     dummy_coordinator: MagicMock,
