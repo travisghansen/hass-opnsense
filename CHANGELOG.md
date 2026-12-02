@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/travisghansen/hass-opnsense/compare/v1.4.0...v1.4.1) (2026-12-01)
+
+
+### Dependencies
+
+* **aiopnsense:** bump to 1.6.2 ([#838](https://github.com/travisghansen/hass-opnsense/issues/838)) ([51b2f90](https://github.com/travisghansen/hass-opnsense/commit/51b2f90d36d7966036e9fab825fff02031f784d2))
+
 ## [1.4.0](https://github.com/travisghansen/hass-opnsense/compare/v1.3.3...v1.4.0) (2026-11-28)
 
 
