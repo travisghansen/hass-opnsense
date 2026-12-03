@@ -2,9 +2,9 @@
 
 from collections.abc import Mapping, MutableMapping
 import logging
-import re
 from typing import Any
 
+from aiopnsense import OPNsenseClient
 from aiopnsense.exceptions import OPNsenseError
 from aiopnsense.helpers import firmware_is_newer
 from homeassistant.components.update import UpdateDeviceClass, UpdateEntity, UpdateEntityDescription
@@ -23,7 +23,6 @@ from .helpers import dict_get
 from .repair_reconciliation import record_desired_entities
 
 _LOGGER: logging.Logger = logging.getLogger(__name__)
-_PATCH_RELEASE_VERSION = re.compile(r"([0-9]+(?:\.[0-9]+)+)p[0-9]+")
 
 
 def _build_firmware_update_entity_description() -> UpdateEntityDescription:
@@ -183,28 +182,20 @@ class OPNsenseFirmwareUpdatesAvailableUpdate(OPNsenseUpdate):
             return
         self._available = True
 
-        product_version, product_latest, product_series = self._get_versions(state)
+        product_version, product_latest = self._get_versions(state)
         self._attr_installed_version = product_version
         self._raw_latest_version = product_latest
         self._attr_latest_version = product_latest.replace("_", ".") if product_latest else None
 
-        product_class = self._get_product_class(product_series)
-
-        if product_series and product_latest and product_class:
-            changelog_version = product_latest.split("+", 1)[0].split("_", 1)[0]
-            # OPNsense includes patch notes in the base release's changelog.
-            if match := _PATCH_RELEASE_VERSION.fullmatch(changelog_version):
-                changelog_version = match[1]
-                if changelog_version == f"{product_series}.0":
-                    changelog_version = product_series
-            self._attr_release_url = (
-                "https://github.com/opnsense/changelog/blob/master/"
-                f"{product_class}/{product_series}/{changelog_version}"
-            )
-        else:
-            self._attr_release_url = (
-                self.config_entry.data.get("url", None) + "/ui/core/firmware#changelog"
-            )
+        # A trailing "+" is this integration's marker for a package-only update.
+        changelog_url = (
+            OPNsenseClient.get_firmware_changelog_url(product_latest.removesuffix("+"))
+            if product_latest
+            else None
+        )
+        self._attr_release_url = changelog_url or (
+            self.config_entry.data.get("url", None) + "/ui/core/firmware#changelog"
+        )
 
         self._release_notes = self._get_release_notes(state, product_latest, product_version)
         self._attr_release_summary = dict_get(state, "firmware_update_info.status_msg")
@@ -267,26 +258,21 @@ class OPNsenseFirmwareUpdatesAvailableUpdate(OPNsenseUpdate):
         status = firmware_update_info.get("status")
         return isinstance(status, str) and status not in {"", "error"}
 
-    def _get_versions(
-        self, state: MutableMapping[str, Any]
-    ) -> tuple[str | None, str | None, str | None]:
-        """Return installed, latest, and series versions.
+    def _get_versions(self, state: MutableMapping[str, Any]) -> tuple[str | None, str | None]:
+        """Return installed and latest versions.
 
         Args:
             state (MutableMapping[str, Any]): Current OPNsense state payload.
 
         Returns:
-            tuple[str | None, str | None, str | None]: A tuple of installed version, latest
-                version, and series version.
+            tuple[str | None, str | None]: Installed version and latest version.
         """
         product_version = dict_get(state, "firmware_update_info.product.product_version")
         product_latest = dict_get(state, "firmware_update_info.product.product_latest")
-        product_series = dict_get(state, "firmware_update_info.product.product_series")
         product_version = product_version if isinstance(product_version, str) else None
         product_latest = product_latest if isinstance(product_latest, str) else None
-        product_series = product_series if isinstance(product_series, str) else None
         if product_version is None or product_latest is None:
-            return product_version, None, product_series
+            return product_version, None
 
         status = dict_get(state, "firmware_update_info.status")
         if status == "update":
@@ -303,32 +289,7 @@ class OPNsenseFirmwareUpdatesAvailableUpdate(OPNsenseUpdate):
             upgrade_major_version = dict_get(state, "firmware_update_info.upgrade_major_version")
             if isinstance(upgrade_major_version, str) and upgrade_major_version:
                 product_latest = upgrade_major_version
-                product_series = (
-                    ".".join(product_latest.split(".")[:2])
-                    if "." in product_latest
-                    else product_latest
-                )
-        return product_version, product_latest, product_series
-
-    def _get_product_class(self, product_series: str | None) -> str | None:
-        """Return product class.
-
-        Args:
-            product_series (str | None): Firmware product series string.
-
-        Returns:
-            str | None: The OPNsense product class, or ``None`` when the series is unknown.
-        """
-        if product_series:
-            try:
-                series_minor: str | None = str(product_series).split(".")[1]
-            except IndexError:
-                series_minor = None
-            if series_minor in {"1", "7"}:
-                return "community"
-            if series_minor in {"4", "10"}:
-                return "business"
-        return None
+        return product_version, product_latest
 
     def _get_release_notes(
         self,
@@ -422,7 +383,7 @@ class OPNsenseFirmwareUpdatesAvailableUpdate(OPNsenseUpdate):
         upgrade_type = dict_get(state, "firmware_update_info.status")
         if upgrade_type not in {"update", "upgrade"} or not self._client:
             raise HomeAssistantError("Cannot update firmware: no actionable update or client")
-        installed_version, latest_version, _ = self._get_versions(state)
+        installed_version, latest_version = self._get_versions(state)
         if upgrade_type == "upgrade":
             major_target = dict_get(state, "firmware_update_info.upgrade_major_version")
             if (

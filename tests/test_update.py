@@ -686,8 +686,8 @@ def test_handle_coordinator_update_sets_attributes(
             "status": "update",
             "status_msg": "ok",
             "product": {
-                "product_version": "1_0_0",
-                "product_latest": "1_0_2",
+                "product_version": "2.1",
+                "product_latest": "2.1_2",
                 "product_series": "2.1",
                 "product_name": "OPN",
                 "product_nickname": "OPN",
@@ -706,8 +706,8 @@ def test_handle_coordinator_update_sets_attributes(
     object.__setattr__(ent, "async_write_ha_state", lambda: None)
     ent._handle_coordinator_update()
     assert ent.available is True
-    assert ent.installed_version == "1_0_0"
-    assert ent.latest_version == "1.0.2"
+    assert ent.installed_version == "2.1"
+    assert ent.latest_version == "2.1.2"
     assert ent.release_summary == "ok"
     attrs = ent.extra_state_attributes
     assert attrs is not None
@@ -787,7 +787,7 @@ def test_handle_coordinator_update_upgrade_sets_release_url(
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("product_latest_input", "expected_latest_normalized"),
-    [("2_0_1", "2.0.1"), ("2.0.1", "2.0.1")],
+    [("2.1_1", "2.1.1"), ("2.1.1", "2.1.1")],
 )
 async def test_handle_coordinator_update_update_normalizes_product_latest(
     product_latest_input: str,
@@ -837,33 +837,33 @@ async def test_handle_coordinator_update_update_normalizes_product_latest(
 
 
 @pytest.mark.parametrize(
-    ("series", "latest", "changelog_path"),
+    ("packages", "latest"),
     [
-        ("26.7", "26.7.10p1", "community/26.7/26.7.10"),
-        ("26.10", "26.10.0p1", "business/26.10/26.10"),
+        pytest.param(
+            [{"name": "opnsense", "new_version": "26.7.10p1_2"}], "26.7.10p1.2", id="patch"
+        ),
+        pytest.param([], "26.7.10+", id="package-only"),
     ],
 )
-def test_firmware_patch_release_url(
+def test_firmware_release_url(
     firmware_install_entity: OPNsenseFirmwareUpdatesAvailableUpdate,
-    series: str,
+    packages: list[dict[str, str]],
     latest: str,
-    changelog_path: str,
 ) -> None:
-    """Link to the base changelog while retaining the full patch version.
+    """Link patch and package-only updates to the release they extend.
 
     Args:
         firmware_install_entity (OPNsenseFirmwareUpdatesAvailableUpdate): Update entity.
-        series (str): Firmware series advertised by the Firewall.
-        latest (str): Patch version from the Firewall's package check.
-        changelog_path (str): Path to the base release in the OPNsense changelog.
+        packages (list[dict[str, str]]): Upgrade package rows from the Firewall.
+        latest (str): Latest version shown on the entity.
     """
     entity = firmware_install_entity
     entity.coordinator.data = _firmware_update_state(
-        product_version=series,
-        product_latest=series,
-        product_series=series,
+        product_version="26.7.10",
+        product_latest="26.7.10",
+        product_series="26.7",
         status="update",
-        upgrade_packages=[{"name": "opnsense", "new_version": latest}],
+        upgrade_packages=packages,
     )
     object.__setattr__(entity, "async_write_ha_state", lambda: None)
 
@@ -871,7 +871,8 @@ def test_firmware_patch_release_url(
 
     assert entity.latest_version == latest
     assert (
-        entity.release_url == f"https://github.com/opnsense/changelog/blob/master/{changelog_path}"
+        entity.release_url
+        == "https://github.com/opnsense/changelog/blob/master/community/26.7/26.7.10"
     )
 
 
@@ -905,7 +906,7 @@ def test_handle_coordinator_update_release_url_fallback_when_product_class_none(
             "status": "update",
             "product": {
                 "product_version": "2.0.0",
-                "product_latest": "2_0_1",
+                "product_latest": "25.13.1",
                 "product_series": "25.13",
             },
         }
@@ -1061,10 +1062,9 @@ def test_get_versions_malformed_state_returns_empty_versions(
         ),
     )
 
-    pv, pl, ps = ent._get_versions({"firmware_update_info": []})
+    pv, pl = ent._get_versions({"firmware_update_info": []})
     assert pv is None
     assert pl is None
-    assert ps is None
 
 
 def test_get_release_notes_malformed_state_returns_none(
@@ -1111,8 +1111,8 @@ async def test_async_release_notes_returns_value(
         "firmware_update_info": {
             "status": "update",
             "product": {
-                "product_version": "1_0_0",
-                "product_latest": "1_0_1",
+                "product_version": "2.1",
+                "product_latest": "2.1_1",
                 "product_series": "2.1",
                 "product_name": "OPN",
                 "product_nickname": "OPN",
