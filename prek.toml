@@ -40,7 +40,7 @@ id = "codespell"
 
 [[repos]]
 repo = "https://github.com/streetsidesoftware/cspell-cli"
-rev = "v10.4.1"
+rev = "v10.5.0"
 
 [[repos.hooks]]
 id = "cspell"
@@ -75,7 +75,7 @@ require_serial = true
 
 [[repos]]
 repo = "https://github.com/astral-sh/ruff-pre-commit"
-rev = "v0.17.5"
+rev = "v0.17.6"
 
 [[repos.hooks]]
 id = "ruff-check"
