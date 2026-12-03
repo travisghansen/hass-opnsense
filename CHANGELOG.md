@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.4.2](https://github.com/travisghansen/hass-opnsense/compare/v1.4.1...v1.4.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* link OPNsense patch release notes to the base changelog ([#840](https://github.com/travisghansen/hass-opnsense/issues/840)) ([90cf3ad](https://github.com/travisghansen/hass-opnsense/commit/90cf3adc3ef2b29eb5099e2af92768c9fb7828c8))
+
+
+### Dependencies
+
+* **aiopnsense:** bump to 1.6.3 ([#843](https://github.com/travisghansen/hass-opnsense/issues/843)) ([6681a1f](https://github.com/travisghansen/hass-opnsense/commit/6681a1fba8a4329e5e3abddbd9615bf145ddff86))
+
+
+### Code Refactoring
+
+* use aiopnsense for OPNsense version logic ([#841](https://github.com/travisghansen/hass-opnsense/issues/841)) ([c0bd896](https://github.com/travisghansen/hass-opnsense/commit/c0bd89628ccb96a78f350260ed1a94943666214d))
+
 ## [1.4.1](https://github.com/travisghansen/hass-opnsense/compare/v1.4.0...v1.4.1) (2026-12-01)
 
 
