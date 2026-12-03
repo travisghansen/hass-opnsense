@@ -25,7 +25,7 @@ version = { attr = "custom_components.opnsense.const.VERSION" }
 
 [dependency-groups]
 ha = [
-    "aiopnsense==1.6.2",
+    "aiopnsense==1.6.3",
     "homeassistant>=2026.3",
 ]
 lint = [
