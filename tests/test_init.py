@@ -23,7 +23,6 @@ from aiopnsense.exceptions import (
     OPNsenseTimeoutError,
     OPNsenseUnknownFirmware,
 )
-import awesomeversion
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_PASSWORD, CONF_URL, CONF_USERNAME, CONF_VERIFY_SSL, Platform
 from homeassistant.core import HomeAssistant
@@ -4292,70 +4291,54 @@ async def test_migrate_2_to_3_returns_false_when_update_entry_fails(
     assert res is False
 
 
-@pytest.mark.asyncio
-async def test_async_setup_entry_awesomeversion_exception(
+@pytest.mark.parametrize("threshold", ["minimum", "recommended"])
+async def test_async_setup_entry_accepts_patch_of_firmware_threshold(
+    threshold: str,
     monkeypatch: pytest.MonkeyPatch,
-    ph_hass: Any,
-    coordinator_capture: Any,
-    fake_client: Any,
-    fake_coordinator: Any,
+    ph_hass: HomeAssistant,
     make_config_entry: Callable[..., MockConfigEntry],
+    firmware_requirements: OPNsenseClient.FirmwareRequirements,
 ) -> None:
-    """async_setup_entry should continue when AwesomeVersion comparison raises an exception.
+    """A patch release satisfies the firmware threshold it extends.
 
     Args:
-        monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
-        ph_hass (Any): Patched Home Assistant test instance.
-        coordinator_capture (Any): Capture object recording constructed coordinators.
-        fake_client (Any): Mock OPNsense client used at the integration boundary.
-        fake_coordinator (Any): Mock coordinator installed for the scenario.
-        make_config_entry (Callable[..., MockConfigEntry]): Fixture that creates a mock configuration entry.
+        threshold (str): Requirement the Firewall runs a patch release of.
+        monkeypatch (pytest.MonkeyPatch): Fixture used to replace dependencies.
+        ph_hass (HomeAssistant): Home Assistant test instance.
+        make_config_entry (Callable[..., MockConfigEntry]): Config entry factory.
+        firmware_requirements (OPNsenseClient.FirmwareRequirements): Synthetic thresholds.
     """
-
-    # fake client where Device ID matches but awesomeversion comparison raises
-    # monkeypatch AwesomeVersion to a class that raises on comparison
-    class DummyAV:
-        """AwesomeVersion replacement that raises on comparisons."""
-
-        def __init__(self, v: Any) -> None:
-            """Store the version string used by the comparison stub.
-
-            Args:
-                v (Any): Value wrapped by the local comparison sentinel.
-            """
-            self.v = v
-
-        def __lt__(self, other: Any) -> None:
-            """Raise a compare exception so setup falls back to the safe path.
-
-            Args:
-                other (Any): Object compared with the sentinel value.
-
-            Raises:
-                awesomeversion.exceptions.AwesomeVersionCompareException: Always raised to
-                    exercise the safe comparison fallback.
-            """
-            raise awesomeversion.exceptions.AwesomeVersionCompareException
-
-    patch_opnsense_client(monkeypatch, init_mod, fake_client())
+    version = getattr(firmware_requirements, threshold)
+    client = _make_valid_setup_client()
+    client.get_host_firmware_version = AsyncMock(return_value=f"{version}p1")
+    coordinator = _make_setup_coordinator()
     monkeypatch.setattr(
-        init_mod, "OPNsenseDataUpdateCoordinator", coordinator_capture.factory(fake_coordinator)
+        init_mod,
+        "create_opnsense_client_from_config_entry",
+        lambda **_kwargs: client,
     )
-    monkeypatch.setattr(awesomeversion, "AwesomeVersion", DummyAV)
+    monkeypatch.setattr(init_mod, "OPNsenseDataUpdateCoordinator", lambda **_kwargs: coordinator)
+    create_issue = MagicMock()
+    monkeypatch.setattr(ir, "async_create_issue", create_issue)
+    monkeypatch.setattr(ph_hass.config_entries, "async_forward_entry_setups", AsyncMock())
     entry = make_config_entry(
         data={
             CONF_URL: "http://1.2.3.4",
             CONF_USERNAME: "u",
             CONF_PASSWORD: "p",
             CONF_DEVICE_UNIQUE_ID: "dev1",
-        }
+            CONF_SYNC_INTERFACES: False,
+        },
+        options={CONF_DEVICE_TRACKER_ENABLED: False},
     )
-    hass = ph_hass
-    hass.config_entries.async_forward_entry_setups = AsyncMock(return_value=True)
-    hass.config_entries.async_reload = AsyncMock()
 
-    res = await init_mod.async_setup_entry(hass, entry)
-    assert res is True
+    assert await init_mod.async_setup_entry(ph_hass, entry) is True
+
+    created = [call.args[2] for call in create_issue.call_args_list]
+    assert not any("below_min_firmware" in issue_id for issue_id in created)
+    assert any("below_recommended_firmware" in issue_id for issue_id in created) is (
+        threshold == "minimum"
+    )
 
 
 @pytest.mark.asyncio

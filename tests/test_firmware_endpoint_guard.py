@@ -24,6 +24,7 @@ PRODUCTION_ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "o
 DATA_FILE_SUFFIXES = frozenset({".json", ".yaml", ".yml"})
 ALLOWED_FIRMWARE_METHODS = frozenset(
     {
+        "get_firmware_changelog_url",
         "get_firmware_requirements",
         "get_firmware_update_info",
         "get_host_firmware_version",

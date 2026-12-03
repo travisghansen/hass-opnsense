@@ -21,7 +21,7 @@ from aiopnsense.exceptions import (
     OPNsenseTimeoutError,
     OPNsenseUnknownFirmware,
 )
-import awesomeversion
+from aiopnsense.helpers import firmware_is_at_least
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_SCAN_INTERVAL, EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant
@@ -773,31 +773,33 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         recommended_firmware_issue_id = (
             f"{config_device_id}_opnsense_below_recommended_firmware_{recommended_firmware}"
         )
-        try:
-            if awesomeversion.AwesomeVersion(firmware) < awesomeversion.AwesomeVersion(
-                min_firmware
-            ):
-                ir.async_create_issue(
-                    hass,
-                    DOMAIN,
-                    min_firmware_issue_id,
-                    is_fixable=False,
-                    is_persistent=False,
-                    issue_domain=DOMAIN,
-                    severity=ir.IssueSeverity.ERROR,
-                    translation_key="below_min_firmware",
-                    translation_placeholders={
-                        "version": str(VERSION),
-                        "min_firmware": min_firmware,
-                        "firmware": firmware or "Unknown",
-                    },
-                )
-                return False
+        meets_minimum = firmware_is_at_least(firmware, min_firmware)
+        meets_recommended = firmware_is_at_least(firmware, recommended_firmware)
+        if meets_minimum is None or meets_recommended is None:
+            _LOGGER.warning("Unable to confirm OPNsense Firmware version")
+        elif not meets_minimum:
+            ir.async_create_issue(
+                hass,
+                DOMAIN,
+                min_firmware_issue_id,
+                is_fixable=False,
+                is_persistent=False,
+                issue_domain=DOMAIN,
+                severity=ir.IssueSeverity.ERROR,
+                translation_key="below_min_firmware",
+                translation_placeholders={
+                    "version": str(VERSION),
+                    "min_firmware": min_firmware,
+                    "firmware": firmware or "Unknown",
+                },
+            )
+            return False
+        else:
             # Minimum passed: clear any below-minimum error left from an earlier, older firmware.
             ir.async_delete_issue(hass, DOMAIN, min_firmware_issue_id)
-            if awesomeversion.AwesomeVersion(firmware) < awesomeversion.AwesomeVersion(
-                recommended_firmware
-            ):
+            if meets_recommended:
+                ir.async_delete_issue(hass, DOMAIN, recommended_firmware_issue_id)
+            else:
                 ir.async_create_issue(
                     hass,
                     DOMAIN,
@@ -813,10 +815,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                         "firmware": firmware or "Unknown",
                     },
                 )
-            else:
-                ir.async_delete_issue(hass, DOMAIN, recommended_firmware_issue_id)
-        except awesomeversion.exceptions.AwesomeVersionCompareException, TypeError, ValueError:
-            _LOGGER.warning("Unable to confirm OPNsense Firmware version")
 
         await _async_first_refresh_with_marker_issue(hass, entry, coordinator, repair_marker)
         if should_create_live_traffic_coordinator:
