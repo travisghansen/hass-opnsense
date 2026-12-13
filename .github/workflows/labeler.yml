@@ -4,7 +4,6 @@ on:
   # PRs from forks.
   schedule:
     - cron: '43 * * * *'
-  workflow_dispatch:
 
 jobs:
   labeler:
