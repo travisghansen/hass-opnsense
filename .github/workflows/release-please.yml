@@ -45,7 +45,7 @@ jobs:
         if: >-
           github.event_name == 'workflow_dispatch' ||
           steps.release.outputs.release_created == 'true'
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false
 
