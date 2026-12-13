@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.4.3](https://github.com/travisghansen/hass-opnsense/compare/v1.4.2...v1.4.3) (2026-12-13)
+
+
+### Dependencies
+
+* update prek hooks ([#844](https://github.com/travisghansen/hass-opnsense/issues/844)) ([9f6923a](https://github.com/travisghansen/hass-opnsense/commit/9f6923a290e50d20e410beef6864a6c5cfe8912b))
+
+
+### Build System
+
+* **deps-dev:** bump the python-dependencies group with 7 updates ([#845](https://github.com/travisghansen/hass-opnsense/issues/845)) ([8243cee](https://github.com/travisghansen/hass-opnsense/commit/8243ceef3eb3ca596e85b2238300e444ddcbc3f0))
+
+
+### Continuous Integration
+
+* stop using pull_request_target ([#850](https://github.com/travisghansen/hass-opnsense/issues/850)) ([0f4cd4c](https://github.com/travisghansen/hass-opnsense/commit/0f4cd4c619f227616a5d4d3a7137c257fd023c19))
+
 ## [1.4.2](https://github.com/travisghansen/hass-opnsense/compare/v1.4.1...v1.4.2) (2026-12-03)
 
 
