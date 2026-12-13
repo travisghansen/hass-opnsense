@@ -1,6 +1,10 @@
 name: 'Pull Request Labeler'
 on:
-  pull_request_target:
+  # Scheduled runs label every open PR with a token that can write, including
+  # PRs from forks.
+  schedule:
+    - cron: '43 * * * *'
+  workflow_dispatch:
 
 jobs:
   labeler:
