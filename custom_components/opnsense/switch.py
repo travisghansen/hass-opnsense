@@ -132,7 +132,7 @@ def _is_valid_nat_rule_row(rule_key: Any, rule: Any) -> bool:
     if not isinstance(rule, MutableMapping):
         return False
     rule_id = firewall_rule_id_from_payload(rule_key, rule)
-    interface = rule.get("%interface", rule.get("interface", ""))
+    interface = rule.get("%interface") or rule.get("interface", "")
     return bool(rule_id) and isinstance(interface, str) and bool(interface.strip())
 
 
@@ -349,9 +349,10 @@ def _build_nat_rule_switch_description(
     Returns:
         SwitchEntityDescription: A switch entity description for the NAT rule toggle.
     """
+    interface = rule.get("%interface") or rule.get("interface", "")
     return SwitchEntityDescription(
         key=f"firewall.nat.{nat_rule_type}.{rule_id}",
-        name=f"{name_prefix}: {rule.get('%interface', '')}: {rule.get('description', 'unknown')}",
+        name=f"{name_prefix}: {interface}: {rule.get('description', 'unknown')}",
         icon="mdi:network-outline",
         device_class=SwitchDeviceClass.SWITCH,
         entity_registry_enabled_default=False,

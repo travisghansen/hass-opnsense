@@ -4885,6 +4885,31 @@ async def test_compile_nat_rule_switches_skips_invalid_interface(
 
 
 @pytest.mark.asyncio
+async def test_compile_nat_rule_switches_falls_back_when_percent_interface_empty(
+    coordinator: MagicMock,
+    make_config_entry: Callable[..., MockConfigEntry],
+) -> None:
+    """NAT rule validation should fall back to ``interface`` when ``%interface`` is empty."""
+    config_entry = make_config_entry({CONF_DEVICE_UNIQUE_ID: "dev1"})
+    state = {
+        "firewall": {
+            "nat": {
+                "d_nat": {
+                    "automatic_pf_1": {
+                        "interface": "lan",
+                        "%interface": "",
+                        "enabled": "1",
+                    }
+                }
+            }
+        }
+    }
+    ents = await _compile_nat_destination_rules_switches(config_entry, coordinator, state)
+    assert len(ents) == 1
+    assert ents[0].entity_description.key == "firewall.nat.d_nat.automatic_pf_1"
+
+
+@pytest.mark.asyncio
 async def test_compile_nat_rule_switches_uses_rule_key_for_missing_uuid(
     coordinator: MagicMock, make_config_entry: Callable[..., MockConfigEntry]
 ) -> None:
