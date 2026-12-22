@@ -1,24 +1,42 @@
 name: Merge Conflict Labeler
 
 on:
-  # A push to main rechecks every open PR for new conflicts. The schedule clears
-  # the label after a contributor resolves them.
+  # A push to main rechecks open PRs, because it can create new conflicts.
   push:
-    branches: [main]
+    branches:
+      - main
+  # "Validate uv lock" runs on each push to a PR that has no conflicts, so its
+  # completion clears the label soon after a fix. The name must match the `name`
+  # in uv-lock-check.yml.
+  workflow_run:
+    workflows: ["Validate uv lock"]
+    types:
+      - completed
+  # The hourly run catches anything the other triggers miss.
   schedule:
     - cron: '17 * * * *'
+
+# Run one at a time, and let a running job finish adding its label and comment.
+concurrency:
+  group: merge-conflict-labeler
 
 jobs:
   label:
     name: Merge Conflict Labeler
     runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
     permissions:
       contents: read
       pull-requests: write
     steps:
+      # DO NOT check out or run PR code here. This job has a write token, even
+      # when a PR from a fork triggers it.
+      # For details, refer to https://securitylab.github.com/research/github-actions-preventing-pwn-requests/
       - name: Apply label
         uses: eps1lon/actions-label-merge-conflict@v3
         with:
           dirtyLabel: 'merge conflict'
           commentOnDirty: 'This pull request has merge conflicts. Please resolve the conflicts so the PR can be successfully reviewed and merged.'
           repoToken: '${{ secrets.GITHUB_TOKEN }}'
+          # Seconds between retries while GitHub computes mergeability (default 120).
+          retryAfter: 30
