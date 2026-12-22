@@ -56,7 +56,7 @@ pytest-base = [
 ]
 pytest = [
     { include-group = "pytest-base" },
-    "pytest-homeassistant>=2026.11.0",
+    "pytest-homeassistant>=2026.12.2",
 ]
 dev = [
     { include-group = "lint" },
@@ -76,7 +76,11 @@ constraint-dependencies = [
     "urllib3>=2.8.0",
 ]
 # Home Assistant pins vulnerable versions; override them in the development environment.
+# Home Assistant 2026.12.2+ (the pytest-homeassistant floor) redirects `import orjson` to the
+# patched meteorjson fork but still installs the unpatched orjson wheel (GHSA-gxwc-9pfr-x84p
+# and others). The impossible marker keeps orjson out of the lock entirely.
 override-dependencies = [
+    "orjson; python_version < '0'",
     "Pillow>=13.0.0",
     "uv>=0.13.4",
 ]
