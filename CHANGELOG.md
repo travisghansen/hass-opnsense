@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.4.3](https://github.com/travisghansen/hass-opnsense/compare/v1.4.2...v1.4.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** drop unpatched orjson from the dev lock ([#857](https://github.com/travisghansen/hass-opnsense/issues/857)) ([781d184](https://github.com/travisghansen/hass-opnsense/commit/781d1846245a46318d45ebeac1c9fcd9a7ac5d04))
+
+
+### Dependencies
+
+* **aiopnsense:** bump to 1.6.4 ([#858](https://github.com/travisghansen/hass-opnsense/issues/858)) ([ad88dec](https://github.com/travisghansen/hass-opnsense/commit/ad88dec4a47afd9077b91743b6a7da704c155b27))
+* update prek hooks ([#844](https://github.com/travisghansen/hass-opnsense/issues/844)) ([9f6923a](https://github.com/travisghansen/hass-opnsense/commit/9f6923a290e50d20e410beef6864a6c5cfe8912b))
+* update prek hooks ([#859](https://github.com/travisghansen/hass-opnsense/issues/859)) ([a9ceb78](https://github.com/travisghansen/hass-opnsense/commit/a9ceb788f3c31b2cc7e526e4880ee5bacdbc83d5))
+
+
+### Build System
+
+* **deps-dev:** bump the python-dependencies group across 1 directory with 6 updates ([#849](https://github.com/travisghansen/hass-opnsense/issues/849)) ([396c091](https://github.com/travisghansen/hass-opnsense/commit/396c0919b212b89f25fe1328b1c1fe213885eb40))
+* **deps-dev:** bump the python-dependencies group with 5 updates ([#852](https://github.com/travisghansen/hass-opnsense/issues/852)) ([4b2a060](https://github.com/travisghansen/hass-opnsense/commit/4b2a0608c5e751872cb42a627b76304d38a8c661))
+* **deps-dev:** bump the python-dependencies group with 6 updates ([#860](https://github.com/travisghansen/hass-opnsense/issues/860)) ([bf22745](https://github.com/travisghansen/hass-opnsense/commit/bf22745122efd037a9450ef4029e6d17ad7f0671))
+* **deps-dev:** bump the python-dependencies group with 7 updates ([#845](https://github.com/travisghansen/hass-opnsense/issues/845)) ([8243cee](https://github.com/travisghansen/hass-opnsense/commit/8243ceef3eb3ca596e85b2238300e444ddcbc3f0))
+* **deps:** bump astral-sh/setup-uv ([#848](https://github.com/travisghansen/hass-opnsense/issues/848)) ([f272352](https://github.com/travisghansen/hass-opnsense/commit/f272352c7fea516d16a7b44aff7dca7de7b59428))
+
+
+### Continuous Integration
+
+* clear the merge conflict label soon after a fix ([#856](https://github.com/travisghansen/hass-opnsense/issues/856)) ([6d42862](https://github.com/travisghansen/hass-opnsense/commit/6d428620b25ebe946e41ad2dc27e4a6d1c35f0f7))
+* stop using pull_request_target ([#850](https://github.com/travisghansen/hass-opnsense/issues/850)) ([0f4cd4c](https://github.com/travisghansen/hass-opnsense/commit/0f4cd4c619f227616a5d4d3a7137c257fd023c19))
+
 ## [1.4.2](https://github.com/travisghansen/hass-opnsense/compare/v1.4.1...v1.4.2) (2026-12-03)
 
 
