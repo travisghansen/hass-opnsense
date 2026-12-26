@@ -30,6 +30,8 @@ A Discord server to discuss the integration is available. Click the Discord badg
 ## Table of Contents
 
 * [Installation](#installation)
+  * [Home Assistant 2026.11 and Newer: Marketplace](#home-assistant-202611-and-newer-marketplace)
+  * [Home Assistant 2026.10 and Older: HACS](#home-assistant-202610-and-older-hacs)
 * [Configuration](#configuration)
   * [Firewall Entry](#firewall-entry)
   * [CARP VIP Entry](#carp-vip-entry)
@@ -55,13 +57,32 @@ This integration **replaces** the built-in OPNsense integration which only provi
 
 The deprecated OPNsense Home Assistant plugin is no longer supported or used by hass-opnsense.
 
-In HACS, add this as a custom repository: 
+Starting with Home Assistant 2026.11, HACS is built into Home Assistant as the Marketplace. Follow the steps for your Home Assistant version.
+
+### Home Assistant 2026.11 and Newer: Marketplace
+
+This integration is not in the Marketplace catalog because it uses the same domain as the built-in OPNsense integration, so add it from its link.
+
+1. Go to `Settings -> Marketplace` and select **Add from link** in the upper-right corner.
+2. Enter `https://github.com/travisghansen/hass-opnsense` and select **Add**.
+3. Open `OPNsense integration for Home Assistant` in the Marketplace and select **Install**.
+4. The dialog warns that this replaces the built-in OPNsense integration. This is expected. Confirm it and select **Install**.
+5. If the setup page opens, continue with [Configuration](#configuration). If Home Assistant asks for a restart under `Settings -> System -> Repairs`, restart from there first.
+
+A new installation usually needs no restart. One is needed if Home Assistant has already loaded the built-in OPNsense integration since it last started, for example because you had it configured. Updates to this integration always need a restart.
+
+If you installed this integration through HACS before updating to Home Assistant 2026.11, the Marketplace takes it over automatically. You do not need to add it again.
+
+### Home Assistant 2026.10 and Older: HACS
+
+In HACS, add this as a custom repository:
 `https://github.com/travisghansen/hass-opnsense`.
+
 | STEP 1 | STEP 2 |
 | ------ | ------ |
 | ![image](https://github.com/user-attachments/assets/60c701dd-a8da-4205-85b8-81af2377e9a5) | ![image](https://github.com/user-attachments/assets/7e19a5e6-844f-4214-8704-ac6409756003) |
 
-Then go to the HACS integrations page, search for `OPNsense integration for Home Assistant` and install it by clicking on the 3 dots on the right side, selecting Download, and clicking Download on the popup window. 
+Then go to the HACS integrations page, search for `OPNsense integration for Home Assistant` and install it by clicking on the 3 dots on the right side, selecting Download, and clicking Download on the popup window.
 
 ![image](https://github.com/user-attachments/assets/a3df3d73-6f0f-4045-9d29-25dd24202bb0)
 
