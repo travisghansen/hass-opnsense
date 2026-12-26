@@ -61,7 +61,7 @@ Starting with Home Assistant 2026.11, HACS is built into Home Assistant as the M
 
 ### Home Assistant 2026.11 and Newer: Marketplace
 
-This integration is not in the Marketplace catalog because it uses the same domain as the built-in OPNsense integration, so add it from its link. This requires a GitHub account connected to the Marketplace. If you have not connected one yet, the Marketplace asks you to when you add the repository.
+This integration is not in the Marketplace catalog because it uses the same domain as the built-in OPNsense integration, so add it from its link.
 
 1. Go to `Settings -> Marketplace` and select **Add from link** in the upper-right corner.
 2. Enter `https://github.com/travisghansen/hass-opnsense` and select **Add**.
