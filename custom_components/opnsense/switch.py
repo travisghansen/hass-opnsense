@@ -127,12 +127,16 @@ def _nat_rule_interface(rule: Mapping[str, Any]) -> str | None:
 
     Returns:
         str | None: ``%interface``, or ``interface`` when ``%interface`` is missing or
-            blank. ``None`` when the selected value is not a non-blank string.
+            blank. ``any`` when ``interface`` is blank, because OPNsense stores a rule
+            for all interfaces that way. ``None`` when the selected value is missing or
+            not a string.
     """
     interface = rule.get("%interface")
     if interface is None or (isinstance(interface, str) and not interface.strip()):
         interface = rule.get("interface")
-    return interface if isinstance(interface, str) and interface.strip() else None
+    if not isinstance(interface, str):
+        return None
+    return interface if interface.strip() else "any"
 
 
 def _is_valid_nat_rule_row(rule_key: Any, rule: Any) -> bool:
