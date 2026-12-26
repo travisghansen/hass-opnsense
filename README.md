@@ -32,7 +32,6 @@ A Discord server to discuss the integration is available. Click the Discord badg
 * [Installation](#installation)
   * [Home Assistant 2026.11 and Newer: Marketplace](#home-assistant-202611-and-newer-marketplace)
   * [Home Assistant 2026.10 and Older: HACS](#home-assistant-202610-and-older-hacs)
-  * [Restart Home Assistant](#restart-home-assistant)
 * [Configuration](#configuration)
   * [Firewall Entry](#firewall-entry)
   * [CARP VIP Entry](#carp-vip-entry)
@@ -68,7 +67,9 @@ This integration is not in the Marketplace catalog because it uses the same doma
 2. Enter `https://github.com/travisghansen/hass-opnsense` and select **Add**.
 3. Open `OPNsense integration for Home Assistant` in the Marketplace and select **Install**.
 4. The dialog warns that this replaces the built-in OPNsense integration. This is expected. Confirm it and select **Install**.
-5. [Restart Home Assistant](#restart-home-assistant).
+5. If the setup page opens, continue with [Configuration](#configuration). If Home Assistant asks for a restart under `Settings -> System -> Repairs`, restart from there first.
+
+A new installation usually needs no restart. One is needed if Home Assistant has already loaded the built-in OPNsense integration since it last started, for example because you had it configured. Updates to this integration always need a restart.
 
 If you installed this integration through HACS before updating to Home Assistant 2026.11, the Marketplace takes it over automatically. You do not need to add it again.
 
@@ -86,10 +87,6 @@ Then go to the HACS integrations page, search for `OPNsense integration for Home
 ![image](https://github.com/user-attachments/assets/a3df3d73-6f0f-4045-9d29-25dd24202bb0)
 
 ![image](https://github.com/user-attachments/assets/42a747a5-f1dc-4cea-87ad-62ae1f7930da)
-
-Then [restart Home Assistant](#restart-home-assistant).
-
-### Restart Home Assistant
 
 Once the integration is installed, be sure to restart Home Assistant. Restart option available under Developer tools.
 
