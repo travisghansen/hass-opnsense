@@ -4885,28 +4885,55 @@ async def test_compile_nat_rule_switches_skips_invalid_interface(
 
 
 @pytest.mark.asyncio
-async def test_compile_nat_rule_switches_falls_back_when_percent_interface_empty(
-    coordinator: MagicMock,
+@pytest.mark.parametrize(
+    ("compile_func", "nat_family", "name_prefix"),
+    [
+        pytest.param(_compile_nat_source_rules_switches, "source_nat", "NAT Source", id="source"),
+        pytest.param(
+            _compile_nat_destination_rules_switches, "d_nat", "NAT Destination", id="destination"
+        ),
+        pytest.param(
+            _compile_nat_one_to_one_rules_switches, "one_to_one", "NAT One to One", id="one-to-one"
+        ),
+        pytest.param(_compile_nat_npt_rules_switches, "npt", "NAT NPTv6", id="npt"),
+    ],
+)
+@pytest.mark.parametrize(
+    "percent_interface",
+    [
+        pytest.param({}, id="missing"),
+        pytest.param({"%interface": ""}, id="empty"),
+        pytest.param({"%interface": "   "}, id="whitespace"),
+    ],
+)
+async def test_nat_rule_switch_falls_back_to_interface_key(
     make_config_entry: Callable[..., MockConfigEntry],
+    compile_func: Callable[..., Any],
+    nat_family: str,
+    name_prefix: str,
+    percent_interface: dict[str, str],
 ) -> None:
-    """NAT rule validation should fall back to ``interface`` when ``%interface`` is empty."""
+    """Name and interface attribute should use ``interface`` without a usable ``%interface``.
+
+    Args:
+        make_config_entry (Callable[..., MockConfigEntry]): Factory for the fake integration config entry.
+        compile_func (Callable[..., Any]): Entity compiler invoked to build the switch collection.
+        nat_family (str): NAT section name holding the rule.
+        name_prefix (str): Expected entity name prefix for the NAT family.
+        percent_interface (dict[str, str]): Missing or blank ``%interface`` portion of the payload.
+    """
+    rule = {"description": "Test", "interface": "lan", "enabled": "1", **percent_interface}
+    state = {"firewall": {"nat": {nat_family: {"rule1": rule}}}}
     config_entry = make_config_entry({CONF_DEVICE_UNIQUE_ID: "dev1"})
-    state = {
-        "firewall": {
-            "nat": {
-                "d_nat": {
-                    "automatic_pf_1": {
-                        "interface": "lan",
-                        "%interface": "",
-                        "enabled": "1",
-                    }
-                }
-            }
-        }
-    }
-    ents = await _compile_nat_destination_rules_switches(config_entry, coordinator, state)
+
+    ents = await compile_func(config_entry, make_coord(state), state)
+
     assert len(ents) == 1
-    assert ents[0].entity_description.key == "firewall.nat.d_nat.automatic_pf_1"
+    ent = ents[0]
+    stub_async_write_ha_state(ent)
+    ent._handle_coordinator_update()
+    assert ent.entity_description.name == f"{name_prefix}: lan: Test"
+    assert ent.extra_state_attributes["interface"] == "lan"
 
 
 @pytest.mark.asyncio

@@ -119,6 +119,22 @@ def _is_valid_firewall_rule_row(rule_key: Any, rule: Any) -> bool:
     return bool(rule_id) and isinstance(interface, str)
 
 
+def _nat_rule_interface(rule: Mapping[str, Any]) -> str | None:
+    """Return the interface of a NAT rule, preferring its display name.
+
+    Args:
+        rule (Mapping[str, Any]): NAT rule data from the OPNsense payload.
+
+    Returns:
+        str | None: ``%interface``, or ``interface`` when ``%interface`` is missing or
+            blank. ``None`` when the selected value is not a non-blank string.
+    """
+    interface = rule.get("%interface")
+    if interface is None or (isinstance(interface, str) and not interface.strip()):
+        interface = rule.get("interface")
+    return interface if isinstance(interface, str) and interface.strip() else None
+
+
 def _is_valid_nat_rule_row(rule_key: Any, rule: Any) -> bool:
     """Return whether a NAT rule row can produce a switch.
 
@@ -132,8 +148,7 @@ def _is_valid_nat_rule_row(rule_key: Any, rule: Any) -> bool:
     if not isinstance(rule, MutableMapping):
         return False
     rule_id = firewall_rule_id_from_payload(rule_key, rule)
-    interface = rule.get("%interface") or rule.get("interface", "")
-    return bool(rule_id) and isinstance(interface, str) and bool(interface.strip())
+    return bool(rule_id) and _nat_rule_interface(rule) is not None
 
 
 def _is_known_ipsec_switch_row(connection: Any) -> bool:
@@ -349,10 +364,9 @@ def _build_nat_rule_switch_description(
     Returns:
         SwitchEntityDescription: A switch entity description for the NAT rule toggle.
     """
-    interface = rule.get("%interface") or rule.get("interface", "")
     return SwitchEntityDescription(
         key=f"firewall.nat.{nat_rule_type}.{rule_id}",
-        name=f"{name_prefix}: {interface}: {rule.get('description', 'unknown')}",
+        name=f"{name_prefix}: {_nat_rule_interface(rule)}: {rule.get('description', 'unknown')}",
         icon="mdi:network-outline",
         device_class=SwitchDeviceClass.SWITCH,
         entity_registry_enabled_default=False,
@@ -1212,11 +1226,10 @@ class OPNsenseNATRuleSwitch(OPNsenseSwitch):
             self._mark_unavailable()
             return
         self._available = True
-        self._attr_extra_state_attributes = {}
+        self._attr_extra_state_attributes = {"interface": _nat_rule_interface(rule)}
         properties: dict[str, str] = {
             "description": "description",
             "categories": "categories",
-            "interface": "%interface",
         }
         match self._nat_rule_type:
             case "d_nat":
