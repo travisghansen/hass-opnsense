@@ -1111,6 +1111,8 @@ async def test_async_step_carp_rejects_below_min_firmware(
     assert result["type"] == "form"
     assert result["errors"] is not None
     assert result["errors"]["base"] == "below_min_firmware"
+    assert result["description_placeholders"] is not None
+    assert result["description_placeholders"]["firmware"] == "0.1.0"
 
 
 @pytest.mark.asyncio
@@ -2566,6 +2568,44 @@ async def test_reconfigure_carp_aborts_on_device_url_conflict(
     flow.hass.config_entries.async_entries.assert_called_once_with(DOMAIN)
     abort_match.assert_not_called()
     update_and_abort.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("entry_type", [ENTRY_TYPE_DEVICE, ENTRY_TYPE_CARP])
+async def test_reconfigure_reports_rejected_firmware(
+    monkeypatch: pytest.MonkeyPatch,
+    make_config_entry: Callable[..., MockConfigEntry],
+    entry_type: str,
+) -> None:
+    """The below-minimum error should name the detected firmware, not the one stored at setup.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
+        make_config_entry (Callable[..., MockConfigEntry]): Fixture that creates a mock configuration entry.
+        entry_type (str): Type of the config entry being reconfigured.
+    """
+    client = _CarpFlowClient(
+        firmware_version="0.1.0",
+        validate_error=aiopnsense_exceptions.OPNsenseBelowMinFirmware("too old"),
+    )
+    patch_opnsense_client(monkeypatch, cf_mod, lambda **_kwargs: client)
+    config_entry = make_config_entry(
+        data={
+            **_make_basic_carp_input(),
+            CONF_ENTRY_TYPE: entry_type,
+            CONF_FIRMWARE_VERSION: "26.1.11",
+        },
+        options={},
+    )
+    flow = cf_mod.OPNsenseConfigFlow()
+    flow.hass = MagicMock()
+    object.__setattr__(flow, "_get_reconfigure_entry", lambda: config_entry)
+
+    result = await flow.async_step_reconfigure(user_input=_make_basic_carp_input())
+
+    assert result["errors"] == {"base": "below_min_firmware"}
+    assert result["description_placeholders"] is not None
+    assert result["description_placeholders"]["firmware"] == "0.1.0"
 
 
 @pytest.mark.asyncio

@@ -557,6 +557,7 @@ async def _validate_carp_client_details(
             discovered values.
 
     Raises:
+        OPNsenseBelowMinFirmware: Firmware is below the minimum supported version.
         OPNsenseCarpNotConfiguredError: If the router has no usable CARP VIPs.
         OPNsenseCarpResponderUnavailableError: If responder information is unavailable.
     """
@@ -571,7 +572,12 @@ async def _validate_carp_client_details(
         throw_errors=True,
     )
     try:
-        await client.validate(require_device_id=False)
+        try:
+            await client.validate(require_device_id=False)
+        except OPNsenseBelowMinFirmware:
+            # Report the rejected version, not one stored by an earlier validation.
+            user_input[CONF_FIRMWARE_VERSION] = await client.get_host_firmware_version()
+            raise
         firmware = await client.get_host_firmware_version()
         user_input[CONF_FIRMWARE_VERSION] = firmware
 
@@ -1299,7 +1305,7 @@ class OPNsenseConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if not user_input:
             user_input = {}
-        firmware = user_input.get(CONF_FIRMWARE_VERSION, "Unknown")
+        firmware = self._config.get(CONF_FIRMWARE_VERSION, "Unknown")
 
         return self.async_show_form(
             step_id="reconfigure",
