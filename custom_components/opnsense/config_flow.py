@@ -1456,6 +1456,8 @@ class OPNsenseOptionsFlow(OptionsFlow):
             errors=errors,
             description_placeholders={
                 "options_scope": "all available integration and device-tracker options",
+                "firmware": self._config.get(CONF_FIRMWARE_VERSION, "Unknown"),
+                "min_firmware": OPNsenseClient.get_firmware_requirements().minimum,
             },
         )
 

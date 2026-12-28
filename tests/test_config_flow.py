@@ -1839,9 +1839,9 @@ async def test_options_flow_init_for_device_shows_resolved_description_scope(
 
     assert res["type"] == "form"
     assert res["step_id"] == "init"
-    assert res["description_placeholders"] == {
-        "options_scope": "all available integration and device-tracker options"
-    }
+    assert res["description_placeholders"]["options_scope"] == (
+        "all available integration and device-tracker options"
+    )
 
 
 @pytest.mark.asyncio
@@ -1927,15 +1927,20 @@ async def test_options_flow_granular_sync_calls_validate_and_updates(
 
 
 @pytest.mark.asyncio
-async def test_options_flow_granular_sync_reports_rejected_firmware(
+@pytest.mark.parametrize(
+    "step", [pytest.param("init", marks=requires_conditional_fields), "granular_sync"]
+)
+async def test_options_flow_reports_rejected_firmware(
     monkeypatch: pytest.MonkeyPatch,
     make_config_entry: Callable[..., MockConfigEntry],
+    step: str,
 ) -> None:
     """The below-minimum error should name the detected firmware, not the one stored at setup.
 
     Args:
         monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
         make_config_entry (Callable[..., MockConfigEntry]): Fixture that creates a mock configuration entry.
+        step (str): Options-flow step that validates the submitted categories.
     """
     client = _CarpFlowClient(
         firmware_version="0.1.0",
@@ -1948,13 +1953,21 @@ async def test_options_flow_granular_sync_reports_rejected_firmware(
     flow = _make_options_flow(cfg)
     flow._config = dict(cfg.data)
 
-    result = await flow.async_step_granular_sync({CONF_SYNC_TELEMETRY: True})
+    if step == "init":
+        result = await flow.async_step_init(
+            {
+                CONF_GRANULAR_SYNC_OPTIONS: True,
+                cf_mod.GRANULAR_SYNC_SECTION: {CONF_SYNC_TELEMETRY: True},
+            }
+        )
+    else:
+        result = await flow.async_step_granular_sync({CONF_SYNC_TELEMETRY: True})
 
+    assert result["step_id"] == step
     assert result["errors"] == {"base": "below_min_firmware"}
-    assert result["description_placeholders"] == {
-        "firmware": "0.1.0",
-        "min_firmware": OPNsenseClient.get_firmware_requirements().minimum,
-    }
+    placeholders = result["description_placeholders"]
+    assert placeholders["firmware"] == "0.1.0"
+    assert placeholders["min_firmware"] == OPNsenseClient.get_firmware_requirements().minimum
     client.async_close.assert_awaited_once()
 
 

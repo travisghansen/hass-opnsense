@@ -58,7 +58,7 @@
               "sync_services": "Commutateurs de service",
               "sync_notices": "Informations sur les avis",
               "sync_filters_and_nat": "Commutateurs de règles de pare-feu et NAT",
-              "sync_unbound": "Commutateurs de liste de blocage non liés",
+              "sync_unbound": "Commutateurs de liste de blocage Unbound",
               "sync_unbound_stats": "Statistiques des requêtes DNS Unbound",
               "sync_certificates": "Informations sur le certificat de sécurité",
               "sync_vnstat": "Utilisation de la bande passante vnStat",
@@ -166,7 +166,7 @@
               "sync_services": "Commutateurs de service",
               "sync_notices": "Informations sur les avis",
               "sync_filters_and_nat": "Commutateurs de règles de pare-feu et NAT",
-              "sync_unbound": "Commutateurs de liste de blocage non liés",
+              "sync_unbound": "Commutateurs de liste de blocage Unbound",
               "sync_unbound_stats": "Statistiques des requêtes DNS Unbound",
               "sync_interfaces": "Informations sur les interfaces",
               "sync_certificates": "Informations sur le certificat de sécurité"
