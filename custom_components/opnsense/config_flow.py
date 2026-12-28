@@ -504,6 +504,7 @@ async def _validate_client_details(
         expected_id (str | None): Expected device unique ID for reconfigure/options validation.
 
     Raises:
+        OPNsenseBelowMinFirmware: Firmware is below the minimum supported version.
         OPNsenseMissingDeviceUniqueID: Backend did not return a device unique ID.
     """
     _clean_and_parse_url(user_input)
@@ -517,7 +518,12 @@ async def _validate_client_details(
         throw_errors=True,
     )
     try:
-        await client.validate()
+        try:
+            await client.validate()
+        except OPNsenseBelowMinFirmware:
+            # Report the rejected version, not one stored by an earlier validation.
+            user_input[CONF_FIRMWARE_VERSION] = await client.get_host_firmware_version()
+            raise
 
         user_input[CONF_FIRMWARE_VERSION] = await client.get_host_firmware_version()
         _LOGGER.debug("[handle_user_input] Firmware Version: %s", user_input[CONF_FIRMWARE_VERSION])
@@ -1492,6 +1498,10 @@ class OPNsenseOptionsFlow(OptionsFlow):
                 stored_values=self._config,
             ),
             errors=errors,
+            description_placeholders={
+                "firmware": self._config.get(CONF_FIRMWARE_VERSION, "Unknown"),
+                "min_firmware": OPNsenseClient.get_firmware_requirements().minimum,
+            },
         )
 
     async def async_step_device_tracker(

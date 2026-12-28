@@ -1926,6 +1926,38 @@ async def test_options_flow_granular_sync_calls_validate_and_updates(
     assert "test-secret" not in caplog.text
 
 
+@pytest.mark.asyncio
+async def test_options_flow_granular_sync_reports_rejected_firmware(
+    monkeypatch: pytest.MonkeyPatch,
+    make_config_entry: Callable[..., MockConfigEntry],
+) -> None:
+    """The below-minimum error should name the detected firmware, not the one stored at setup.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
+        make_config_entry (Callable[..., MockConfigEntry]): Fixture that creates a mock configuration entry.
+    """
+    client = _CarpFlowClient(
+        firmware_version="0.1.0",
+        validate_error=aiopnsense_exceptions.OPNsenseBelowMinFirmware("too old"),
+    )
+    patch_opnsense_client(monkeypatch, cf_mod, lambda **_kwargs: client)
+    cfg = make_config_entry(
+        data={**_make_basic_device_input(), CONF_FIRMWARE_VERSION: "26.1.11"}, options={}
+    )
+    flow = _make_options_flow(cfg)
+    flow._config = dict(cfg.data)
+
+    result = await flow.async_step_granular_sync({CONF_SYNC_TELEMETRY: True})
+
+    assert result["errors"] == {"base": "below_min_firmware"}
+    assert result["description_placeholders"] == {
+        "firmware": "0.1.0",
+        "min_firmware": OPNsenseClient.get_firmware_requirements().minimum,
+    }
+    client.async_close.assert_awaited_once()
+
+
 @pytest.mark.parametrize(
     ("exception_factory", "expected_base_error"),
     [
