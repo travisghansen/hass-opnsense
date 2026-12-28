@@ -1478,7 +1478,7 @@ class OPNsenseOptionsFlow(OptionsFlow):
                 tracking_mode = _resolve_device_tracking_mode(self._options)
                 if tracking_mode == DEVICE_TRACKING_MODE_SELECTED:
                     return await self.async_step_device_tracker()
-                _LOGGER.debug("Updating options from granular sync. user_input: %s", self._config)
+                _LOGGER.debug("Updating options from granular sync")
 
                 return self._create_options_entry()
 

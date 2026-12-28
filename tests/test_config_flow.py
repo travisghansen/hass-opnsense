@@ -1878,15 +1878,16 @@ async def test_options_flow_init_normalizes_numeric_values(field: str, value: fl
 
 @pytest.mark.asyncio
 async def test_options_flow_granular_sync_calls_validate_and_updates(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """async_step_granular_sync should call validate_input and update entry when no errors.
+    """async_step_granular_sync should validate, update the entry, and keep credentials out of the log.
 
     Args:
         monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
+        caplog (pytest.LogCaptureFixture): pytest fixture capturing log output.
     """
     cfg = MagicMock()
-    cfg.data = {CONF_URL: "https://x", CONF_USERNAME: "u", CONF_PASSWORD: "p"}
+    cfg.data = {CONF_URL: "https://x", CONF_USERNAME: "test-key", CONF_PASSWORD: "test-secret"}
     cfg.options = {CONF_DEVICE_TRACKER_ENABLED: False}
 
     flow = _make_options_flow(cfg)
@@ -1917,9 +1918,12 @@ async def test_options_flow_granular_sync_calls_validate_and_updates(
     flow._config = dict(cfg.data)
     flow._options = dict(cfg.options)
     user_input = {gkey: True}
+    caplog.set_level("DEBUG")
     res = await flow.async_step_granular_sync(user_input=user_input)
     flow.hass.config_entries.async_update_entry.assert_called()
     assert res["type"] == "create_entry"
+    assert "test-key" not in caplog.text
+    assert "test-secret" not in caplog.text
 
 
 @pytest.mark.parametrize(
