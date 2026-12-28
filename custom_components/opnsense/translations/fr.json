@@ -126,7 +126,7 @@
       "invalid_url_format": "Format d'URL invalide",
       "privilege_missing": "L'utilisateur OPNsense ne dispose pas de privilèges suffisants. ",
       "connect_timeout": "Délai de connexion",
-      "cannot_connect_ssl": "Erreur de vérification du certificat SSL. ",
+      "cannot_connect_ssl": "Erreur de vérification du certificat SSL. Si vous utilisez un certificat auto-signé, reconfigurez l'intégration et décochez « Vérifier le certificat SSL »",
       "missing_device_unique_id": "Impossible d'obtenir les adresses MAC d'OPNsense pour les utiliser comme ID matériel",
       "below_min_firmware": "Le micrologiciel OPNsense de {firmware} est inférieur à la version minimale prise en charge de {min_firmware}",
       "unknown_firmware": "Impossible d'obtenir la version du micrologiciel OPNsense"

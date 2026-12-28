@@ -1230,6 +1230,10 @@ class OPNsenseConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="granular_sync",
             data_schema=_build_granular_sync_schema(user_input=user_input),
             errors=errors,
+            description_placeholders={
+                "firmware": self._config.get(CONF_FIRMWARE_VERSION, "Unknown"),
+                "min_firmware": OPNsenseClient.get_firmware_requirements().minimum,
+            },
         )
 
     async def async_step_reconfigure(

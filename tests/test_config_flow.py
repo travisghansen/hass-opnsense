@@ -1116,6 +1116,33 @@ async def test_async_step_carp_rejects_below_min_firmware(
 
 
 @pytest.mark.asyncio
+async def test_setup_granular_sync_reports_rejected_firmware(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Firmware rejected after the device step should be named in the Granular Sync form.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
+    """
+    client = _CarpFlowClient(
+        firmware_version="0.1.0",
+        validate_error=aiopnsense_exceptions.OPNsenseBelowMinFirmware("too old"),
+    )
+    patch_opnsense_client(monkeypatch, cf_mod, lambda **_kwargs: client)
+    flow = cf_mod.OPNsenseConfigFlow()
+    flow.hass = MagicMock()
+    flow._config = {**_make_basic_device_input(), CONF_FIRMWARE_VERSION: "26.1.11"}
+
+    result = await flow.async_step_granular_sync({CONF_SYNC_TELEMETRY: True})
+
+    assert result["errors"] == {"base": "below_min_firmware"}
+    assert result["description_placeholders"] == {
+        "firmware": "0.1.0",
+        "min_firmware": OPNsenseClient.get_firmware_requirements().minimum,
+    }
+
+
+@pytest.mark.asyncio
 async def test_async_step_carp_aborts_on_duplicate_url(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

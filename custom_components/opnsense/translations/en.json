@@ -126,7 +126,7 @@
       "invalid_url_format": "Invalid URL Format",
       "privilege_missing": "OPNsense User has insufficient privileges. Recommend admin access",
       "connect_timeout": "Connection timeout",
-      "cannot_connect_ssl": "SSL Certificate Verification Error. If you are using a self-signed certificate, uncheck Verify SSL certificate",
+      "cannot_connect_ssl": "SSL Certificate Verification Error. If you are using a self-signed certificate, reconfigure the integration and uncheck Verify SSL certificate",
       "missing_device_unique_id": "Unable to get MAC addresses from OPNsense to use as Hardware ID",
       "below_min_firmware": "OPNsense Firmware of {firmware} is below the minimum supported version of {min_firmware}",
       "unknown_firmware": "Unable to get OPNsense Firmware version"
