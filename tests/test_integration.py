@@ -467,7 +467,7 @@ async def test_e2e_granular_sync_and_options_device_tracker(
     make_config_entry: Callable[..., MockConfigEntry],
     coordinator_capture: Any,
 ) -> None:
-    """Exercise granular sync config flow and device tracker options flow end to end.
+    """Exercise the separate granular sync steps used before Home Assistant 2026.11 end to end.
 
     Validates:
         - User step with granular option leads to granular sync and entry creation.
@@ -481,6 +481,7 @@ async def test_e2e_granular_sync_and_options_device_tracker(
         make_config_entry (Callable[..., MockConfigEntry]): Fixture that creates a mock configuration entry.
         coordinator_capture (Any): Capture object recording constructed coordinators.
     """
+    monkeypatch.setattr(cf_mod, "SUPPORTS_CONDITIONAL_FIELDS", False)
     # Patch flow client
     patch_opnsense_client(monkeypatch, cf_mod, lambda **k: _FakeFlowClient(device_id="dev-gran"))
     monkeypatch.setattr(

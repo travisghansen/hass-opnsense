@@ -23,6 +23,7 @@ from aiopnsense.exceptions import (
     OPNsenseTimeoutError,
     OPNsenseUnknownFirmware,
 )
+from homeassistant import data_entry_flow
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import (
     CONF_NAME,
@@ -90,6 +91,11 @@ class OPNsenseCarpResponderUnavailableError(OPNsenseError):
     CARP VIP inventories.
     """
 
+
+# Home Assistant 2026.11+ can show form fields based on the values of other fields. Older
+# supported releases ask for the Granular Sync categories in a separate step instead. Remove
+# the constant and both ``async_step_granular_sync`` steps once the minimum is 2026.11+.
+SUPPORTS_CONDITIONAL_FIELDS: bool = hasattr(data_entry_flow, "Optional")
 
 CONF_DEVICE_TRACKING_MODE = "device_tracking_mode"
 DEVICE_TRACKING_MODE_DISABLED = "disabled"
@@ -599,6 +605,35 @@ def _record_validation_error(errors: MutableMapping[str, Any], key: str, message
     errors["base"] = key
 
 
+def _build_granular_sync_fields(
+    values: Mapping[str, Any], *, conditional: bool = False
+) -> dict[Any, Any]:
+    """Build the form fields for the Granular Sync categories.
+
+    Args:
+        values (Mapping[str, Any]): Stored or submitted values used to prefill the categories.
+        conditional (bool): Show the fields only while Granular Sync is enabled in the same form.
+            Requires ``SUPPORTS_CONDITIONAL_FIELDS``.
+
+    Returns:
+        dict[Any, Any]: Schema fields for every Granular Sync category.
+    """
+    fields: dict[Any, Any] = {}
+    for conf in GRANULAR_SYNC_ITEMS:
+        default = values.get(conf, DEFAULT_SYNC_OPTION_VALUE)
+        marker = (
+            data_entry_flow.Optional(
+                conf,
+                default=default,
+                visible={"field": CONF_GRANULAR_SYNC_OPTIONS, "value": True},
+            )
+            if conditional
+            else vol.Optional(conf, default=default)
+        )
+        fields[marker] = selector.BooleanSelector(selector.BooleanSelectorConfig())
+    return fields
+
+
 def _build_user_input_schema(
     user_input: Mapping[str, Any] | None,
     stored_values: Mapping[str, Any] | None = None,
@@ -652,6 +687,8 @@ def _build_user_input_schema(
                 ): selector.BooleanSelector(selector.BooleanSelectorConfig()),
             }
         )
+        if SUPPORTS_CONDITIONAL_FIELDS:
+            schema_fields.update(_build_granular_sync_fields(defaults, conditional=True))
     return vol.Schema(schema_fields)
 
 
@@ -749,20 +786,7 @@ def _build_granular_sync_schema(
     Returns:
         vol.Schema: Form schema containing all granular sync toggles.
     """
-    defaults = dict.fromkeys(GRANULAR_SYNC_ITEMS, DEFAULT_SYNC_OPTION_VALUE) | {
-        **(stored_values or {}),
-        **(user_input or {}),
-    }
-
-    return vol.Schema(
-        {
-            vol.Optional(
-                conf,
-                default=defaults[conf],
-            ): selector.BooleanSelector(selector.BooleanSelectorConfig())
-            for conf in GRANULAR_SYNC_ITEMS
-        }
-    )
+    return vol.Schema(_build_granular_sync_fields({**(stored_values or {}), **(user_input or {})}))
 
 
 def _build_options_init_schema(
@@ -799,6 +823,7 @@ def _build_options_init_schema(
         CONF_DEVICE_TRACKER_CONSIDER_HOME: DEFAULT_DEVICE_TRACKER_CONSIDER_HOME,
         CONF_DEVICE_TRACKER_RESOLVE_HOSTNAMES: DEFAULT_DEVICE_TRACKER_RESOLVE_HOSTNAMES,
         **option_values,
+        **{item: config_values[item] for item in GRANULAR_SYNC_ITEMS if item in config_values},
         CONF_DEVICE_TRACKING_MODE: tracking_mode,
         CONF_GRANULAR_SYNC_OPTIONS: granular_sync_options,
         **(user_input or {}),
@@ -863,6 +888,11 @@ def _build_options_init_schema(
                 CONF_GRANULAR_SYNC_OPTIONS,
                 default=defaults[CONF_GRANULAR_SYNC_OPTIONS],
             ): selector.BooleanSelector(selector.BooleanSelectorConfig()),
+            **(
+                _build_granular_sync_fields(defaults, conditional=True)
+                if SUPPORTS_CONDITIONAL_FIELDS
+                else {}
+            ),
         }
     )
 
@@ -1082,7 +1112,7 @@ class OPNsenseConfigFlow(ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(user_input.get(CONF_DEVICE_UNIQUE_ID))
                 self._abort_if_unique_id_configured()
 
-                if user_input[CONF_GRANULAR_SYNC_OPTIONS]:
+                if user_input[CONF_GRANULAR_SYNC_OPTIONS] and not SUPPORTS_CONDITIONAL_FIELDS:
                     self._config = dict(user_input)
                     return await self.async_step_granular_sync()
 
@@ -1376,7 +1406,7 @@ class OPNsenseOptionsFlow(OptionsFlow):
                 {
                     key: value
                     for key, value in user_input.items()
-                    if key != CONF_DEVICE_TRACKING_MODE
+                    if key != CONF_DEVICE_TRACKING_MODE and key not in GRANULAR_SYNC_ITEMS
                 }
             )
             for key, (minimum, maximum) in OPTIONS_INIT_NUMBER_BOUNDS.items():
@@ -1390,13 +1420,25 @@ class OPNsenseOptionsFlow(OptionsFlow):
                 CONF_GRANULAR_SYNC_OPTIONS, DEFAULT_GRANULAR_SYNC_OPTIONS
             )
             if self._config.get(CONF_GRANULAR_SYNC_OPTIONS):
-                return await self.async_step_granular_sync()
-            for item in GRANULAR_SYNC_ITEMS:
-                self._config.pop(item, None)
-            if tracking_mode == DEVICE_TRACKING_MODE_SELECTED:
-                return await self.async_step_device_tracker()
+                if not SUPPORTS_CONDITIONAL_FIELDS:
+                    return await self.async_step_granular_sync()
+                self._config.update(
+                    {item: user_input[item] for item in GRANULAR_SYNC_ITEMS if item in user_input}
+                )
+                errors = await validate_input(
+                    hass=self.hass,
+                    user_input=self._config,
+                    errors=errors,
+                    expected_id=self._config.get(CONF_DEVICE_UNIQUE_ID),
+                )
+            else:
+                for item in GRANULAR_SYNC_ITEMS:
+                    self._config.pop(item, None)
+            if not errors:
+                if tracking_mode == DEVICE_TRACKING_MODE_SELECTED:
+                    return await self.async_step_device_tracker()
 
-            return self._create_options_entry()
+                return self._create_options_entry()
 
         return self.async_show_form(
             step_id="init",
