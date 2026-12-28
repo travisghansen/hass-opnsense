@@ -2023,16 +2023,20 @@ async def test_async_remove_config_entry_device_no_linked_entities(
 
 @pytest.mark.asyncio
 async def test_async_unload_entry_and_pop(
-    ph_hass: Any, make_config_entry: Callable[..., MockConfigEntry]
+    ph_hass: Any,
+    make_config_entry: Callable[..., MockConfigEntry],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """async_unload_entry removes entry from hass.data and closes the client.
+    """async_unload_entry removes the entry, closes the client, and keeps credentials out of the log.
 
     Args:
         ph_hass (Any): Patched Home Assistant test instance.
         make_config_entry (Callable[..., MockConfigEntry]): Fixture that creates a mock configuration entry.
+        caplog (pytest.LogCaptureFixture): pytest fixture capturing log output.
     """
-    entry = make_config_entry(entry_id="e_unload")
-    entry.as_dict = lambda: {"id": "x"}
+    entry = make_config_entry(
+        data={CONF_USERNAME: "test-key", CONF_PASSWORD: "test-secret"}, entry_id="e_unload"
+    )
     # use the constant names used by the integration
     setattr(entry.runtime_data, LOADED_PLATFORMS, ["p1"])
     unload_order: list[str] = []
@@ -2068,12 +2072,15 @@ async def test_async_unload_entry_and_pop(
     hass = ph_hass
     hass.config_entries.async_unload_platforms = AsyncMock(side_effect=_record_platform_unload)
     hass.data = {DOMAIN: {entry.entry_id: fake_client}}
+    caplog.set_level("DEBUG")
     res = await init_mod.async_unload_entry(hass, entry)
     assert res is True
     assert entry.entry_id not in hass.data[DOMAIN]
     assert unload_order == ["platforms_unloaded", "live_shutdown", "client_close"]
     fake_client.async_close.assert_awaited_once()
     fake_live_traffic.async_shutdown.assert_awaited_once()
+    assert "test-key" not in caplog.text
+    assert "test-secret" not in caplog.text
 
 
 @pytest.mark.asyncio
@@ -4144,12 +4151,15 @@ async def test_migrate_2_to_3_missing_device_id(
 
 
 @pytest.mark.asyncio
-async def test_migrate_2_to_3_success(monkeypatch: pytest.MonkeyPatch, fake_client: Any) -> None:
-    """_migrate_2_to_3 updates device and entity identifiers when client reports new Device ID.
+async def test_migrate_2_to_3_success(
+    monkeypatch: pytest.MonkeyPatch, fake_client: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    """_migrate_2_to_3 updates identifiers for a new Device ID without logging credentials.
 
     Args:
         monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
         fake_client (Any): Mock OPNsense client used at the integration boundary.
+        caplog (pytest.LogCaptureFixture): pytest fixture capturing log output.
     """
     client = fake_client(device_id="newdev")()
 
@@ -4184,8 +4194,8 @@ async def test_migrate_2_to_3_success(monkeypatch: pytest.MonkeyPatch, fake_clie
     cfg = MagicMock()
     cfg.data = {
         CONF_URL: "http://1.2.3.4",
-        CONF_USERNAME: "u",
-        CONF_PASSWORD: "p",
+        CONF_USERNAME: "test-key",
+        CONF_PASSWORD: "test-secret",
     }
     cfg.version = 2
     cfg.entry_id = "e"
@@ -4195,6 +4205,7 @@ async def test_migrate_2_to_3_success(monkeypatch: pytest.MonkeyPatch, fake_clie
     hass.data = {}
     hass.config_entries = MagicMock()
     hass.config_entries.async_update_entry = MagicMock(return_value=True)
+    caplog.set_level("DEBUG")
     res = await _migrate_2_to_3(hass, cfg, client)
     assert res is True
     assert dr_reg.async_update_device.called, "device identifiers should be updated"
@@ -4204,6 +4215,8 @@ async def test_migrate_2_to_3_success(monkeypatch: pytest.MonkeyPatch, fake_clie
     assert kwargs["version"] == 3
     assert kwargs["unique_id"] == "newdev"
     assert kwargs["data"][CONF_DEVICE_UNIQUE_ID] == "newdev"
+    assert "test-key" not in caplog.text
+    assert "test-secret" not in caplog.text
 
 
 @pytest.mark.asyncio
@@ -4352,7 +4365,6 @@ async def test_async_unload_entry_unload_fails(
         make_config_entry (Callable[..., MockConfigEntry]): Fixture that creates a mock configuration entry.
     """
     entry = make_config_entry(entry_id="e_unload_fail")
-    entry.as_dict = lambda: {"id": "x"}
     setattr(entry.runtime_data, LOADED_PLATFORMS, ["p1"])
     fake_client = MagicMock()
     fake_client.async_close = AsyncMock()

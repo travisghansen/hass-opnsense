@@ -1000,7 +1000,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     Returns:
         bool: `True` when platforms unload successfully, otherwise `False`.
     """
-    _LOGGER.info("Unloading: %s", entry.as_dict())
+    _LOGGER.info("Unloading: %s", entry.title)
     platforms: list[Platform] = getattr(entry.runtime_data, LOADED_PLATFORMS)
     client: OPNsenseClient = getattr(entry.runtime_data, OPNSENSE_CLIENT)
     live_traffic_coordinator: OPNsenseLiveTrafficCoordinator | None = getattr(
