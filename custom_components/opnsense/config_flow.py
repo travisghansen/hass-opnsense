@@ -504,6 +504,7 @@ async def _validate_client_details(
         expected_id (str | None): Expected device unique ID for reconfigure/options validation.
 
     Raises:
+        OPNsenseBelowMinFirmware: Firmware is below the minimum supported version.
         OPNsenseMissingDeviceUniqueID: Backend did not return a device unique ID.
     """
     _clean_and_parse_url(user_input)
@@ -517,7 +518,12 @@ async def _validate_client_details(
         throw_errors=True,
     )
     try:
-        await client.validate()
+        try:
+            await client.validate()
+        except OPNsenseBelowMinFirmware:
+            # Report the rejected version, not one stored by an earlier validation.
+            user_input[CONF_FIRMWARE_VERSION] = await client.get_host_firmware_version()
+            raise
 
         user_input[CONF_FIRMWARE_VERSION] = await client.get_host_firmware_version()
         _LOGGER.debug("[handle_user_input] Firmware Version: %s", user_input[CONF_FIRMWARE_VERSION])
@@ -551,6 +557,7 @@ async def _validate_carp_client_details(
             discovered values.
 
     Raises:
+        OPNsenseBelowMinFirmware: Firmware is below the minimum supported version.
         OPNsenseCarpNotConfiguredError: If the router has no usable CARP VIPs.
         OPNsenseCarpResponderUnavailableError: If responder information is unavailable.
     """
@@ -565,7 +572,12 @@ async def _validate_carp_client_details(
         throw_errors=True,
     )
     try:
-        await client.validate(require_device_id=False)
+        try:
+            await client.validate(require_device_id=False)
+        except OPNsenseBelowMinFirmware:
+            # Report the rejected version, not one stored by an earlier validation.
+            user_input[CONF_FIRMWARE_VERSION] = await client.get_host_firmware_version()
+            raise
         firmware = await client.get_host_firmware_version()
         user_input[CONF_FIRMWARE_VERSION] = firmware
 
@@ -1218,6 +1230,10 @@ class OPNsenseConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="granular_sync",
             data_schema=_build_granular_sync_schema(user_input=user_input),
             errors=errors,
+            description_placeholders={
+                "firmware": self._config.get(CONF_FIRMWARE_VERSION, "Unknown"),
+                "min_firmware": OPNsenseClient.get_firmware_requirements().minimum,
+            },
         )
 
     async def async_step_reconfigure(
@@ -1293,7 +1309,7 @@ class OPNsenseConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if not user_input:
             user_input = {}
-        firmware = user_input.get(CONF_FIRMWARE_VERSION, "Unknown")
+        firmware = self._config.get(CONF_FIRMWARE_VERSION, "Unknown")
 
         return self.async_show_form(
             step_id="reconfigure",
@@ -1450,6 +1466,8 @@ class OPNsenseOptionsFlow(OptionsFlow):
             errors=errors,
             description_placeholders={
                 "options_scope": "all available integration and device-tracker options",
+                "firmware": self._config.get(CONF_FIRMWARE_VERSION, "Unknown"),
+                "min_firmware": OPNsenseClient.get_firmware_requirements().minimum,
             },
         )
 
@@ -1492,6 +1510,10 @@ class OPNsenseOptionsFlow(OptionsFlow):
                 stored_values=self._config,
             ),
             errors=errors,
+            description_placeholders={
+                "firmware": self._config.get(CONF_FIRMWARE_VERSION, "Unknown"),
+                "min_firmware": OPNsenseClient.get_firmware_requirements().minimum,
+            },
         )
 
     async def async_step_device_tracker(

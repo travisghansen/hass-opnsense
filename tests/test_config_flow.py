@@ -1111,6 +1111,35 @@ async def test_async_step_carp_rejects_below_min_firmware(
     assert result["type"] == "form"
     assert result["errors"] is not None
     assert result["errors"]["base"] == "below_min_firmware"
+    assert result["description_placeholders"] is not None
+    assert result["description_placeholders"]["firmware"] == "0.1.0"
+
+
+@pytest.mark.asyncio
+async def test_setup_granular_sync_reports_rejected_firmware(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Firmware rejected after the device step should be named in the Granular Sync form.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
+    """
+    client = _CarpFlowClient(
+        firmware_version="0.1.0",
+        validate_error=aiopnsense_exceptions.OPNsenseBelowMinFirmware("too old"),
+    )
+    patch_opnsense_client(monkeypatch, cf_mod, lambda **_kwargs: client)
+    flow = cf_mod.OPNsenseConfigFlow()
+    flow.hass = MagicMock()
+    flow._config = {**_make_basic_device_input(), CONF_FIRMWARE_VERSION: "26.1.11"}
+
+    result = await flow.async_step_granular_sync({CONF_SYNC_TELEMETRY: True})
+
+    assert result["errors"] == {"base": "below_min_firmware"}
+    assert result["description_placeholders"] == {
+        "firmware": "0.1.0",
+        "min_firmware": OPNsenseClient.get_firmware_requirements().minimum,
+    }
 
 
 @pytest.mark.asyncio
@@ -1839,9 +1868,9 @@ async def test_options_flow_init_for_device_shows_resolved_description_scope(
 
     assert res["type"] == "form"
     assert res["step_id"] == "init"
-    assert res["description_placeholders"] == {
-        "options_scope": "all available integration and device-tracker options"
-    }
+    assert res["description_placeholders"]["options_scope"] == (
+        "all available integration and device-tracker options"
+    )
 
 
 @pytest.mark.asyncio
@@ -1924,6 +1953,51 @@ async def test_options_flow_granular_sync_calls_validate_and_updates(
     assert res["type"] == "create_entry"
     assert "test-key" not in caplog.text
     assert "test-secret" not in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "step", [pytest.param("init", marks=requires_conditional_fields), "granular_sync"]
+)
+async def test_options_flow_reports_rejected_firmware(
+    monkeypatch: pytest.MonkeyPatch,
+    make_config_entry: Callable[..., MockConfigEntry],
+    step: str,
+) -> None:
+    """The below-minimum error should name the detected firmware, not the one stored at setup.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
+        make_config_entry (Callable[..., MockConfigEntry]): Fixture that creates a mock configuration entry.
+        step (str): Options-flow step that validates the submitted categories.
+    """
+    client = _CarpFlowClient(
+        firmware_version="0.1.0",
+        validate_error=aiopnsense_exceptions.OPNsenseBelowMinFirmware("too old"),
+    )
+    patch_opnsense_client(monkeypatch, cf_mod, lambda **_kwargs: client)
+    cfg = make_config_entry(
+        data={**_make_basic_device_input(), CONF_FIRMWARE_VERSION: "26.1.11"}, options={}
+    )
+    flow = _make_options_flow(cfg)
+    flow._config = dict(cfg.data)
+
+    if step == "init":
+        result = await flow.async_step_init(
+            {
+                CONF_GRANULAR_SYNC_OPTIONS: True,
+                cf_mod.GRANULAR_SYNC_SECTION: {CONF_SYNC_TELEMETRY: True},
+            }
+        )
+    else:
+        result = await flow.async_step_granular_sync({CONF_SYNC_TELEMETRY: True})
+
+    assert result["step_id"] == step
+    assert result["errors"] == {"base": "below_min_firmware"}
+    placeholders = result["description_placeholders"]
+    assert placeholders["firmware"] == "0.1.0"
+    assert placeholders["min_firmware"] == OPNsenseClient.get_firmware_requirements().minimum
+    client.async_close.assert_awaited_once()
 
 
 @pytest.mark.parametrize(
@@ -2521,6 +2595,44 @@ async def test_reconfigure_carp_aborts_on_device_url_conflict(
     flow.hass.config_entries.async_entries.assert_called_once_with(DOMAIN)
     abort_match.assert_not_called()
     update_and_abort.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("entry_type", [ENTRY_TYPE_DEVICE, ENTRY_TYPE_CARP])
+async def test_reconfigure_reports_rejected_firmware(
+    monkeypatch: pytest.MonkeyPatch,
+    make_config_entry: Callable[..., MockConfigEntry],
+    entry_type: str,
+) -> None:
+    """The below-minimum error should name the detected firmware, not the one stored at setup.
+
+    Args:
+        monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
+        make_config_entry (Callable[..., MockConfigEntry]): Fixture that creates a mock configuration entry.
+        entry_type (str): Type of the config entry being reconfigured.
+    """
+    client = _CarpFlowClient(
+        firmware_version="0.1.0",
+        validate_error=aiopnsense_exceptions.OPNsenseBelowMinFirmware("too old"),
+    )
+    patch_opnsense_client(monkeypatch, cf_mod, lambda **_kwargs: client)
+    config_entry = make_config_entry(
+        data={
+            **_make_basic_carp_input(),
+            CONF_ENTRY_TYPE: entry_type,
+            CONF_FIRMWARE_VERSION: "26.1.11",
+        },
+        options={},
+    )
+    flow = cf_mod.OPNsenseConfigFlow()
+    flow.hass = MagicMock()
+    object.__setattr__(flow, "_get_reconfigure_entry", lambda: config_entry)
+
+    result = await flow.async_step_reconfigure(user_input=_make_basic_carp_input())
+
+    assert result["errors"] == {"base": "below_min_firmware"}
+    assert result["description_placeholders"] is not None
+    assert result["description_placeholders"]["firmware"] == "0.1.0"
 
 
 @pytest.mark.asyncio

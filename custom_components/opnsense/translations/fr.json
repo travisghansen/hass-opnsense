@@ -58,7 +58,7 @@
               "sync_services": "Commutateurs de service",
               "sync_notices": "Informations sur les avis",
               "sync_filters_and_nat": "Commutateurs de règles de pare-feu et NAT",
-              "sync_unbound": "Commutateurs de liste de blocage non liés",
+              "sync_unbound": "Commutateurs de liste de blocage Unbound",
               "sync_unbound_stats": "Statistiques des requêtes DNS Unbound",
               "sync_certificates": "Informations sur le certificat de sécurité",
               "sync_vnstat": "Utilisation de la bande passante vnStat",
@@ -96,7 +96,7 @@
           "sync_services": "Commutateurs de service",
           "sync_notices": "Informations sur les avis",
           "sync_filters_and_nat": "Commutateurs de règles de pare-feu et NAT",
-          "sync_unbound": "Commutateurs de liste de blocage non liés",
+          "sync_unbound": "Commutateurs de liste de blocage Unbound",
           "sync_unbound_stats": "Statistiques des requêtes DNS Unbound",
           "sync_certificates": "Informations sur le certificat de sécurité",
           "sync_vnstat": "Utilisation de la bande passante vnStat",
@@ -121,7 +121,15 @@
   "options": {
     "error": {
       "cannot_connect": "Échec de la connexion",
-      "unknown": "Erreur inattendue"
+      "invalid_auth": "Authentification invalide",
+      "unknown": "Erreur inattendue",
+      "invalid_url_format": "Format d'URL invalide",
+      "privilege_missing": "L'utilisateur OPNsense ne dispose pas de privilèges suffisants. ",
+      "connect_timeout": "Délai de connexion",
+      "cannot_connect_ssl": "Erreur de vérification du certificat SSL. Si vous utilisez un certificat auto-signé, reconfigurez l'intégration et décochez « Vérifier le certificat SSL »",
+      "missing_device_unique_id": "Impossible d'obtenir les adresses MAC d'OPNsense pour les utiliser comme ID matériel",
+      "below_min_firmware": "Le micrologiciel OPNsense de {firmware} est inférieur à la version minimale prise en charge de {min_firmware}",
+      "unknown_firmware": "Impossible d'obtenir la version du micrologiciel OPNsense"
     },
     "step": {
       "init": {
@@ -158,7 +166,7 @@
               "sync_services": "Commutateurs de service",
               "sync_notices": "Informations sur les avis",
               "sync_filters_and_nat": "Commutateurs de règles de pare-feu et NAT",
-              "sync_unbound": "Commutateurs de liste de blocage non liés",
+              "sync_unbound": "Commutateurs de liste de blocage Unbound",
               "sync_unbound_stats": "Statistiques des requêtes DNS Unbound",
               "sync_interfaces": "Informations sur les interfaces",
               "sync_certificates": "Informations sur le certificat de sécurité"
@@ -182,7 +190,7 @@
           "sync_services": "Commutateurs de service",
           "sync_notices": "Informations sur les avis",
           "sync_filters_and_nat": "Commutateurs de règles de pare-feu et NAT",
-          "sync_unbound": "Commutateurs de liste de blocage non liés",
+          "sync_unbound": "Commutateurs de liste de blocage Unbound",
           "sync_unbound_stats": "Statistiques des requêtes DNS Unbound",
           "sync_interfaces": "Informations sur les interfaces",
           "sync_certificates": "Informations sur le certificat de sécurité"
