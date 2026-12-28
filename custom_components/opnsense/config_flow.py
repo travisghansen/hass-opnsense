@@ -96,6 +96,7 @@ class OPNsenseCarpResponderUnavailableError(OPNsenseError):
 # supported releases ask for the Granular Sync categories in a separate step instead. Remove
 # the constant and both ``async_step_granular_sync`` steps once the minimum is 2026.11+.
 SUPPORTS_CONDITIONAL_FIELDS: bool = hasattr(data_entry_flow, "Optional")
+GRANULAR_SYNC_SECTION = "granular_sync"
 
 CONF_DEVICE_TRACKING_MODE = "device_tracking_mode"
 DEVICE_TRACKING_MODE_DISABLED = "disabled"
@@ -605,33 +606,24 @@ def _record_validation_error(errors: MutableMapping[str, Any], key: str, message
     errors["base"] = key
 
 
-def _build_granular_sync_fields(
-    values: Mapping[str, Any], *, conditional: bool = False
-) -> dict[Any, Any]:
-    """Build the form fields for the Granular Sync categories.
+def _build_granular_sync_section(values: Mapping[str, Any]) -> dict[Any, Any]:
+    """Build the Granular Sync section shown while Granular Sync is enabled in the same form.
 
     Args:
         values (Mapping[str, Any]): Stored or submitted values used to prefill the categories.
-        conditional (bool): Show the fields only while Granular Sync is enabled in the same form.
-            Requires ``SUPPORTS_CONDITIONAL_FIELDS``.
 
     Returns:
-        dict[Any, Any]: Schema fields for every Granular Sync category.
+        dict[Any, Any]: Schema field for the section, or no field when Home Assistant cannot show
+            it conditionally.
     """
-    fields: dict[Any, Any] = {}
-    for conf in GRANULAR_SYNC_ITEMS:
-        default = values.get(conf, DEFAULT_SYNC_OPTION_VALUE)
-        marker = (
-            data_entry_flow.Optional(
-                conf,
-                default=default,
-                visible={"field": CONF_GRANULAR_SYNC_OPTIONS, "value": True},
-            )
-            if conditional
-            else vol.Optional(conf, default=default)
-        )
-        fields[marker] = selector.BooleanSelector(selector.BooleanSelectorConfig())
-    return fields
+    if not SUPPORTS_CONDITIONAL_FIELDS:
+        return {}
+    return {
+        data_entry_flow.Optional(
+            GRANULAR_SYNC_SECTION,
+            visible={"field": CONF_GRANULAR_SYNC_OPTIONS, "value": True},
+        ): data_entry_flow.section(_build_granular_sync_schema(values))
+    }
 
 
 def _build_user_input_schema(
@@ -687,8 +679,7 @@ def _build_user_input_schema(
                 ): selector.BooleanSelector(selector.BooleanSelectorConfig()),
             }
         )
-        if SUPPORTS_CONDITIONAL_FIELDS:
-            schema_fields.update(_build_granular_sync_fields(defaults, conditional=True))
+        schema_fields.update(_build_granular_sync_section(defaults))
     return vol.Schema(schema_fields)
 
 
@@ -786,7 +777,20 @@ def _build_granular_sync_schema(
     Returns:
         vol.Schema: Form schema containing all granular sync toggles.
     """
-    return vol.Schema(_build_granular_sync_fields({**(stored_values or {}), **(user_input or {})}))
+    defaults = dict.fromkeys(GRANULAR_SYNC_ITEMS, DEFAULT_SYNC_OPTION_VALUE) | {
+        **(stored_values or {}),
+        **(user_input or {}),
+    }
+
+    return vol.Schema(
+        {
+            vol.Optional(
+                conf,
+                default=defaults[conf],
+            ): selector.BooleanSelector(selector.BooleanSelectorConfig())
+            for conf in GRANULAR_SYNC_ITEMS
+        }
+    )
 
 
 def _build_options_init_schema(
@@ -888,11 +892,7 @@ def _build_options_init_schema(
                 CONF_GRANULAR_SYNC_OPTIONS,
                 default=defaults[CONF_GRANULAR_SYNC_OPTIONS],
             ): selector.BooleanSelector(selector.BooleanSelectorConfig()),
-            **(
-                _build_granular_sync_fields(defaults, conditional=True)
-                if SUPPORTS_CONDITIONAL_FIELDS
-                else {}
-            ),
+            **_build_granular_sync_section(defaults),
         }
     )
 
@@ -1098,6 +1098,7 @@ class OPNsenseConfigFlow(ConfigFlow, domain=DOMAIN):
         """
         errors: dict[str, Any] = {}
         if user_input is not None:
+            user_input.update(user_input.pop(GRANULAR_SYNC_SECTION, {}))
             user_input[CONF_ENTRY_TYPE] = ENTRY_TYPE_DEVICE
             errors = await validate_input(hass=self.hass, user_input=user_input, errors=errors)
             if not errors:
@@ -1401,6 +1402,7 @@ class OPNsenseOptionsFlow(OptionsFlow):
             )
 
         if user_input is not None:
+            user_input.update(user_input.pop(GRANULAR_SYNC_SECTION, {}))
             tracking_mode = _resolve_device_tracking_mode(self._options, user_input)
             self._options.update(
                 {

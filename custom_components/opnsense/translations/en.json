@@ -36,29 +36,37 @@
           "password": "API Secret",
           "name": "Firewall Name",
           "verify_ssl": "Verify SSL certificate",
-          "granular_sync_options": "Enable Granular Sync Options",
-          "sync_telemetry": "Basic telemetry data",
-          "sync_interfaces": "Interface information",
-          "sync_live_traffic": "Live interface traffic",
-          "sync_dhcp_leases": "DHCP leases",
-          "sync_gateways": "Gateway information",
-          "sync_firmware_updates": "Firmware updates",
-          "sync_vpn": "VPN information and switches",
-          "sync_carp": "CARP information",
-          "sync_services": "Service switches",
-          "sync_notices": "Notice information",
-          "sync_filters_and_nat": "Firewall and NAT rules switches",
-          "sync_unbound": "Unbound blocklist switches",
-          "sync_unbound_stats": "Unbound DNS query stats",
-          "sync_certificates": "Security certificate information",
-          "sync_vnstat": "vnStat bandwidth usage",
-          "sync_speedtest": "Speedtest results",
-          "sync_smart": "SMART disk information",
-          "sync_nut": "NUT UPS status"
+          "granular_sync_options": "Enable Granular Sync Options"
         },
         "title": "Connect to the OPNsense Firewall",
         "data_description": {
           "url": "Use the actual OPNsense Firewall URL. Do not use a CARP virtual URL."
+        },
+        "sections": {
+          "granular_sync": {
+            "name": "Granular Sync Options",
+            "description": "Choose what items to sync",
+            "data": {
+              "sync_telemetry": "Basic telemetry data",
+              "sync_interfaces": "Interface information",
+              "sync_live_traffic": "Live interface traffic",
+              "sync_dhcp_leases": "DHCP leases",
+              "sync_gateways": "Gateway information",
+              "sync_firmware_updates": "Firmware updates",
+              "sync_vpn": "VPN information and switches",
+              "sync_carp": "CARP information",
+              "sync_services": "Service switches",
+              "sync_notices": "Notice information",
+              "sync_filters_and_nat": "Firewall and NAT rules switches",
+              "sync_unbound": "Unbound blocklist switches",
+              "sync_unbound_stats": "Unbound DNS query stats",
+              "sync_certificates": "Security certificate information",
+              "sync_vnstat": "vnStat bandwidth usage",
+              "sync_speedtest": "Speedtest results",
+              "sync_smart": "SMART disk information",
+              "sync_nut": "NUT UPS status"
+            }
+          }
         }
       },
       "carp": {
@@ -123,31 +131,39 @@
           "device_tracker_scan_interval": "Device Tracker Scan Interval",
           "device_tracker_consider_home": "Device Tracker Consider Home",
           "device_tracker_resolve_hostnames": "Resolve Device Tracker Hostnames",
-          "granular_sync_options": "Enable Granular Sync Options",
-          "sync_telemetry": "Basic telemetry data",
-          "sync_vnstat": "vnStat bandwidth usage",
-          "sync_speedtest": "Speedtest results",
-          "sync_live_traffic": "Live interface traffic",
-          "sync_smart": "SMART disk information",
-          "sync_nut": "NUT UPS status",
-          "sync_vpn": "VPN information and switches",
-          "sync_firmware_updates": "Firmware updates",
-          "sync_carp": "CARP information",
-          "sync_dhcp_leases": "DHCP leases",
-          "sync_gateways": "Gateway information",
-          "sync_services": "Service switches",
-          "sync_notices": "Notice information",
-          "sync_filters_and_nat": "Firewall and NAT rules switches",
-          "sync_unbound": "Unbound blocklist switches",
-          "sync_unbound_stats": "Unbound DNS query stats",
-          "sync_interfaces": "Interface information",
-          "sync_certificates": "Security certificate information"
+          "granular_sync_options": "Enable Granular Sync Options"
         },
         "description": "This screen exposes {options_scope}.",
         "data_description": {
           "device_tracker_resolve_hostnames": "Ask OPNsense to reverse-resolve Neighbor entries so device trackers are named by hostname instead of MAC address. Disable if the Firewall has no working reverse DNS for LAN clients.",
           "device_tracking_mode": "For `Track only selected clients`, a next step lets you pick clients from recent Neighbor entries and add MAC addresses manually",
           "scan_interval": "Scan interval controls how often this entry polls its source."
+        },
+        "sections": {
+          "granular_sync": {
+            "name": "Granular Sync Options",
+            "description": "Choose what items to sync",
+            "data": {
+              "sync_telemetry": "Basic telemetry data",
+              "sync_vnstat": "vnStat bandwidth usage",
+              "sync_speedtest": "Speedtest results",
+              "sync_live_traffic": "Live interface traffic",
+              "sync_smart": "SMART disk information",
+              "sync_nut": "NUT UPS status",
+              "sync_vpn": "VPN information and switches",
+              "sync_firmware_updates": "Firmware updates",
+              "sync_carp": "CARP information",
+              "sync_dhcp_leases": "DHCP leases",
+              "sync_gateways": "Gateway information",
+              "sync_services": "Service switches",
+              "sync_notices": "Notice information",
+              "sync_filters_and_nat": "Firewall and NAT rules switches",
+              "sync_unbound": "Unbound blocklist switches",
+              "sync_unbound_stats": "Unbound DNS query stats",
+              "sync_interfaces": "Interface information",
+              "sync_certificates": "Security certificate information"
+            }
+          }
         }
       },
       "granular_sync": {

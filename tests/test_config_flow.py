@@ -3004,7 +3004,7 @@ async def test_device_setup_selects_granular_sync_in_same_form(
         {
             **_make_basic_device_input(),
             CONF_GRANULAR_SYNC_OPTIONS: granular_sync,
-            CONF_SYNC_SMART: False,
+            cf_mod.GRANULAR_SYNC_SECTION: {CONF_SYNC_SMART: False},
         },
     )
 
@@ -3051,10 +3051,15 @@ async def test_options_select_granular_sync_in_same_form(
     user_input = {
         CONF_DEVICE_TRACKING_MODE: DEVICE_TRACKING_MODE_SELECTED,
         CONF_GRANULAR_SYNC_OPTIONS: granular_sync,
-        CONF_SYNC_TELEMETRY: False,
+        cf_mod.GRANULAR_SYNC_SECTION: {CONF_SYNC_TELEMETRY: False},
     }
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["data_schema"] is not None
+    section = next(
+        key for key in result["data_schema"].schema if key == cf_mod.GRANULAR_SYNC_SECTION
+    )
+    assert section.visible == {"field": CONF_GRANULAR_SYNC_OPTIONS, "value": True}
     result = await hass.config_entries.options.async_configure(result["flow_id"], user_input)
     if granular_sync:
         # A failed connection check keeps the user on the same form and saves nothing.
@@ -3079,4 +3084,5 @@ async def test_options_select_granular_sync_in_same_form(
         if granular_sync
         else {}
     )
-    assert not set(GRANULAR_SYNC_ITEMS) & set(entry.options)
+    assert cf_mod.GRANULAR_SYNC_SECTION not in entry.data
+    assert not {cf_mod.GRANULAR_SYNC_SECTION, *GRANULAR_SYNC_ITEMS} & set(entry.options)
