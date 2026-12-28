@@ -174,7 +174,7 @@ wheels = [
 
 [[package]]
 name = "aiopnsense"
-version = "1.6.4"
+version = "1.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -182,9 +182,9 @@ dependencies = [
     { name = "python-dateutil" },
     { name = "yarl" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e1/77/1fa69c427197808ace8e1583024200152de27f258e901403b15d3b21bf18/aiopnsense-1.6.4.tar.gz", hash = "sha256:13b1b9d9e52025b842eb88469720e8bb518dbc14c500a8a221f7591353fc584d", size = 344923, upload-time = "2026-12-22T02:57:12.717Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/25/13/860ea365d80a6ecf55a1d9a8a4919b4c8c197c2af082e25ad1eb408ac28d/aiopnsense-1.7.0.tar.gz", hash = "sha256:379ba888819d01d2c67483ca6d3bdfd3a223cc8b6232408c53c116efc51dfbe8", size = 349450, upload-time = "2026-12-28T18:03:45.96Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e8/58/d02bdb6c8d0d653da2ed6e7644b6ee4902e4b5932d43663bd78a5739c004/aiopnsense-1.6.4-py3-none-any.whl", hash = "sha256:adb5e221cf14c5c74fc61f49c2221f13e77ac43760feeeb0ba2cc0402c9bd7f2", size = 149256, upload-time = "2026-12-22T02:57:11.589Z" },
+    { url = "https://files.pythonhosted.org/packages/36/e8/3697de94826cb39620f570c3e0e967c18144b5cc4086992701ae9ab5bdd7/aiopnsense-1.7.0-py3-none-any.whl", hash = "sha256:ee82434cb233ff63d44aca01a53ee4b8a8a8374f38d4844414a81ed9cd28f875", size = 151617, upload-time = "2026-12-28T18:03:44.732Z" },
 ]
 
 [[package]]
@@ -1133,7 +1133,7 @@ pytest-base = [
 [package.metadata.requires-dev]
 dev = [
     { name = "aiohttp" },
-    { name = "aiopnsense", specifier = "==1.6.4" },
+    { name = "aiopnsense", specifier = "==1.7.0" },
     { name = "homeassistant", specifier = ">=2026.3" },
     { name = "mypy" },
     { name = "prek" },
@@ -1154,12 +1154,12 @@ dev = [
     { name = "uv", specifier = ">=0.13.4" },
 ]
 ha = [
-    { name = "aiopnsense", specifier = "==1.6.4" },
+    { name = "aiopnsense", specifier = "==1.7.0" },
     { name = "homeassistant", specifier = ">=2026.3" },
 ]
 lint = [
     { name = "aiohttp" },
-    { name = "aiopnsense", specifier = "==1.6.4" },
+    { name = "aiopnsense", specifier = "==1.7.0" },
     { name = "homeassistant", specifier = ">=2026.3" },
     { name = "mypy" },
     { name = "prek" },
@@ -1176,7 +1176,7 @@ lint = [
 ]
 pytest = [
     { name = "aiohttp" },
-    { name = "aiopnsense", specifier = "==1.6.4" },
+    { name = "aiopnsense", specifier = "==1.7.0" },
     { name = "homeassistant", specifier = ">=2026.3" },
     { name = "pytest", specifier = ">=9" },
     { name = "pytest-asyncio" },
@@ -1186,7 +1186,7 @@ pytest = [
 ]
 pytest-base = [
     { name = "aiohttp" },
-    { name = "aiopnsense", specifier = "==1.6.4" },
+    { name = "aiopnsense", specifier = "==1.7.0" },
     { name = "homeassistant", specifier = ">=2026.3" },
     { name = "pytest", specifier = ">=9" },
     { name = "pytest-asyncio" },
