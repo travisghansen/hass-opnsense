@@ -16,6 +16,7 @@ from aiopnsense.exceptions import (
     OPNsenseMissingDeviceUniqueID,
     OPNsenseSSLError,
 )
+from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import (
     CONF_NAME,
     CONF_PASSWORD,
@@ -25,7 +26,7 @@ from homeassistant.const import (
     CONF_VERIFY_SSL,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import AbortFlow
+from homeassistant.data_entry_flow import AbortFlow, FlowResultType
 import pytest
 import voluptuous as vol
 
@@ -60,6 +61,11 @@ from custom_components.opnsense.const import (
 )
 from tests.common import MockConfigEntry
 from tests.utilities import arp_ndp_entry, arp_ndp_table, patch_opnsense_client
+
+requires_conditional_fields = pytest.mark.skipif(
+    not cf_mod.SUPPORTS_CONDITIONAL_FIELDS,
+    reason="Home Assistant before 2026.11 cannot show form fields conditionally",
+)
 
 
 def _make_options_flow(config_entry: Any) -> Any:
@@ -601,7 +607,7 @@ async def test_async_step_device_creates_entry_and_sets_entry_type(
 async def test_async_step_device_routes_to_granular_sync(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Device flow must still forward granular-sync-enabled submissions.
+    """Without conditional fields, Granular Sync must continue to its own step.
 
     Args:
         monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
@@ -620,6 +626,7 @@ async def test_async_step_device_routes_to_granular_sync(
     flow.hass.config_entries = MagicMock()
     flow.hass.config_entries.async_entries = MagicMock(return_value=[])
 
+    monkeypatch.setattr(cf_mod, "SUPPORTS_CONDITIONAL_FIELDS", False)
     ui = _make_basic_device_input()
     ui[CONF_GRANULAR_SYNC_OPTIONS] = True
     result = await flow.async_step_device(user_input=ui)
@@ -1871,15 +1878,16 @@ async def test_options_flow_init_normalizes_numeric_values(field: str, value: fl
 
 @pytest.mark.asyncio
 async def test_options_flow_granular_sync_calls_validate_and_updates(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """async_step_granular_sync should call validate_input and update entry when no errors.
+    """async_step_granular_sync should validate, update the entry, and keep credentials out of the log.
 
     Args:
         monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
+        caplog (pytest.LogCaptureFixture): pytest fixture capturing log output.
     """
     cfg = MagicMock()
-    cfg.data = {CONF_URL: "https://x", CONF_USERNAME: "u", CONF_PASSWORD: "p"}
+    cfg.data = {CONF_URL: "https://x", CONF_USERNAME: "test-key", CONF_PASSWORD: "test-secret"}
     cfg.options = {CONF_DEVICE_TRACKER_ENABLED: False}
 
     flow = _make_options_flow(cfg)
@@ -1910,9 +1918,12 @@ async def test_options_flow_granular_sync_calls_validate_and_updates(
     flow._config = dict(cfg.data)
     flow._options = dict(cfg.options)
     user_input = {gkey: True}
+    caplog.set_level("DEBUG")
     res = await flow.async_step_granular_sync(user_input=user_input)
     flow.hass.config_entries.async_update_entry.assert_called()
     assert res["type"] == "create_entry"
+    assert "test-key" not in caplog.text
+    assert "test-secret" not in caplog.text
 
 
 @pytest.mark.parametrize(
@@ -2967,3 +2978,115 @@ async def test_device_tracker_picker_honours_resolve_hostnames_option(
     await _make_device_tracker_options_flow(cfg).async_step_device_tracker()
 
     client.get_arp_entries.assert_awaited_once_with(resolve_hostnames=expected)
+
+
+@requires_conditional_fields
+@pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.parametrize("granular_sync", [True, False])
+async def test_device_setup_selects_granular_sync_in_same_form(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, granular_sync: bool
+) -> None:
+    """Initial setup should save the categories from one form only when Granular Sync is on.
+
+    Args:
+        hass (HomeAssistant): Home Assistant instance running the config flow.
+        monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
+        granular_sync (bool): Whether Granular Sync is enabled in the submitted form.
+    """
+    client = _CarpFlowClient()
+    patch_opnsense_client(monkeypatch, cf_mod, lambda **_kwargs: client)
+    monkeypatch.setattr(
+        "custom_components.opnsense.async_setup_entry", AsyncMock(return_value=True)
+    )
+
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "device"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            **_make_basic_device_input(),
+            CONF_GRANULAR_SYNC_OPTIONS: granular_sync,
+            cf_mod.GRANULAR_SYNC_SECTION: {CONF_SYNC_SMART: False},
+        },
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    saved = {item: result["data"][item] for item in GRANULAR_SYNC_ITEMS if item in result["data"]}
+    assert saved == (
+        {**dict.fromkeys(GRANULAR_SYNC_ITEMS, True), CONF_SYNC_SMART: False}
+        if granular_sync
+        else {}
+    )
+
+
+@requires_conditional_fields
+@pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.parametrize("granular_sync", [True, False])
+async def test_options_select_granular_sync_in_same_form(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, granular_sync: bool
+) -> None:
+    """Options should prefill, validate, and save the categories from the first form.
+
+    Args:
+        hass (HomeAssistant): Home Assistant instance running the options flow.
+        monkeypatch (pytest.MonkeyPatch): pytest fixture used to replace dependencies.
+        granular_sync (bool): Whether Granular Sync stays enabled in the submitted form.
+    """
+    client = _CarpFlowClient(
+        validate_error=aiopnsense_exceptions.OPNsenseConnectionError("offline")
+    )
+    patch_opnsense_client(monkeypatch, cf_mod, lambda **_kwargs: client)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=cf_mod.OPNsenseConfigFlow.VERSION,
+        unique_id="dev-id",
+        data={
+            **_make_basic_device_input(),
+            CONF_DEVICE_UNIQUE_ID: "dev-id",
+            CONF_GRANULAR_SYNC_OPTIONS: True,
+            **dict.fromkeys(GRANULAR_SYNC_ITEMS, True),
+            CONF_SYNC_SMART: False,
+        },
+    )
+    entry.add_to_hass(hass)
+    monkeypatch.setattr(cf_mod, "_get_dt_entries", AsyncMock(return_value={}))
+    user_input = {
+        CONF_DEVICE_TRACKING_MODE: DEVICE_TRACKING_MODE_SELECTED,
+        CONF_GRANULAR_SYNC_OPTIONS: granular_sync,
+        cf_mod.GRANULAR_SYNC_SECTION: {CONF_SYNC_TELEMETRY: False},
+    }
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["data_schema"] is not None
+    section = next(
+        key for key in result["data_schema"].schema if key == cf_mod.GRANULAR_SYNC_SECTION
+    )
+    assert section.visible == {"field": CONF_GRANULAR_SYNC_OPTIONS, "value": True}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], user_input)
+    if granular_sync:
+        # A failed connection check keeps the user on the same form and saves nothing.
+        assert result["type"] is FlowResultType.FORM
+        assert result["step_id"] == "init"
+        assert result["errors"] == {"base": "cannot_connect"}
+        assert entry.data[CONF_SYNC_TELEMETRY] is True
+        client.validate.side_effect = None
+        result = await hass.config_entries.options.async_configure(result["flow_id"], user_input)
+
+    assert result["step_id"] == "device_tracker"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    saved = {item: entry.data[item] for item in GRANULAR_SYNC_ITEMS if item in entry.data}
+    assert saved == (
+        {
+            **dict.fromkeys(GRANULAR_SYNC_ITEMS, True),
+            CONF_SYNC_SMART: False,
+            CONF_SYNC_TELEMETRY: False,
+        }
+        if granular_sync
+        else {}
+    )
+    assert cf_mod.GRANULAR_SYNC_SECTION not in entry.data
+    assert not {cf_mod.GRANULAR_SYNC_SECTION, *GRANULAR_SYNC_ITEMS} & set(entry.options)

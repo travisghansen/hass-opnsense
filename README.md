@@ -133,7 +133,7 @@ In <ins>OPNsense</ins>, create a new admin role user (or choose an existing admi
 
 ### Granular Sync
 
-Either at the time of install or in the integration options, Granular Sync can be enabled. There, choose the categories to sync with HA as desired. If enabled, the <ins>OPNsense</ins> user can have more narrow permissions.
+Either at the time of install or in the integration options, Granular Sync can be enabled to choose the categories to sync with HA. On Home Assistant 2026.11 and newer, the categories appear in a section of the same window; older versions show them in the next step. If enabled, the <ins>OPNsense</ins> user can have more narrow permissions.
 
 At minimum, the following permissions are required:
 

@@ -416,9 +416,7 @@ async def _migrate_2_to_3(
     new_data: dict[str, Any] = dict(config_entry.data)
     new_data.update({CONF_DEVICE_UNIQUE_ID: new_device_unique_id})
     _LOGGER.debug(
-        "[migrate_2_to_3] data: %s, new_data: %s, unique_id: %s, new_unique_id: %s",
-        config_entry.data,
-        new_data,
+        "[migrate_2_to_3] unique_id: %s, new_unique_id: %s",
         config_entry.unique_id,
         new_device_unique_id,
     )
