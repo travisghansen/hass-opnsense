@@ -1043,6 +1043,60 @@ def test_vnstat_sensor_fails_closed_for_malformed_payloads(
     assert sensor.available is False
 
 
+def test_vnstat_sensor_handles_interface_name_with_dot(
+    make_config_entry: Callable[..., MockConfigEntry],
+) -> None:
+    """VnStat sensors should read metrics for interface names containing dots.
+
+    Args:
+        make_config_entry (Callable[..., MockConfigEntry]): Factory for the fake integration config entry.
+    """
+    entry = make_config_entry()
+    coord = MagicMock(spec=OPNsenseDataUpdateCoordinator)
+    coord.data = {
+        "vnstat": {
+            "interfaces": {
+                "vlan0.362": {
+                    "metrics": {
+                        "vnstat_today": {
+                            "total_bytes": 1500,
+                            "rx_bytes": 1000,
+                            "tx_bytes": 500,
+                        }
+                    }
+                }
+            }
+        }
+    }
+    desc = sensor_module._build_vnstat_sensor_description(
+        "vlan0.362",
+        "WAN",
+        "vnstat_today",
+        {
+            "icon": "mdi:calendar-today",
+            "state_class": SensorStateClass.TOTAL_INCREASING,
+        },
+    )
+    sensor = OPNsenseVnstatSensor(
+        config_entry=entry,
+        coordinator=coord,
+        entity_description=desc,
+    )
+    sensor.hass = MagicMock()
+    sensor.entity_id = "sensor.vnstat_vlan0_362_today"
+    object.__setattr__(sensor, "async_write_ha_state", lambda: None)
+
+    sensor._handle_coordinator_update()
+
+    assert sensor.available is True
+    assert sensor.native_value == 1500
+    assert sensor.extra_state_attributes == {
+        "interface": "vlan0.362",
+        "rx_bytes": 1000,
+        "tx_bytes": 500,
+    }
+
+
 @pytest.mark.parametrize(
     ("prop_name", "input_value", "expected_available", "expected_value", "expect_down_icon"),
     [

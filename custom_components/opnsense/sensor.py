@@ -2207,13 +2207,28 @@ class OPNsenseVnstatSensor(OPNsenseSensor):
             self._mark_unavailable()
             return
 
-        key_parts = self.entity_description.key.split(".")
-        if len(key_parts) != 3:
+        key_prefix, separator, interface_and_metric = self.entity_description.key.partition(".")
+        if key_prefix != "vnstat" or not separator:
             self._mark_unavailable()
             return
-        _, interface_name, metric_name = key_parts
+        interface_name, separator, metric_name = interface_and_metric.rpartition(".")
+        if not separator or not interface_name or not metric_name:
+            self._mark_unavailable()
+            return
 
-        metric = dict_get(state, f"vnstat.interfaces.{interface_name}.metrics.{metric_name}", {})
+        interfaces = self._mapping_at("vnstat.interfaces")
+        if interfaces is None:
+            self._mark_unavailable()
+            return
+        interface_row = interfaces.get(interface_name)
+        if not isinstance(interface_row, MutableMapping):
+            self._mark_unavailable()
+            return
+        metrics = interface_row.get("metrics")
+        if not isinstance(metrics, MutableMapping):
+            self._mark_unavailable()
+            return
+        metric = metrics.get(metric_name)
         if not isinstance(metric, MutableMapping):
             self._mark_unavailable()
             return
