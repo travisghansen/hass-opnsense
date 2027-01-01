@@ -5278,12 +5278,15 @@ def test_filesystem_sensor_unavailable_when_used_percent_missing(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("interface_name", ["igc0", "vlan0.362", "vlan0.1.2"])
 async def test_async_setup_entry_creates_vnstat_sensors(
+    interface_name: str,
     make_config_entry: Callable[..., MockConfigEntry],
 ) -> None:
     """VnStat sensors should be created with expected state classes and values.
 
     Args:
+        interface_name (str): vnStat interface device name used in the payload.
         make_config_entry (Callable[..., MockConfigEntry]): Factory for the fake integration config entry.
     """
     state = {
@@ -5291,13 +5294,13 @@ async def test_async_setup_entry_creates_vnstat_sensors(
         "interfaces": {
             "wan": {
                 "name": "WAN",
-                "device": "igc0",
+                "device": interface_name,
                 "interface": "wan",
             }
         },
         "vnstat": {
             "interfaces": {
-                "igc0": {
+                interface_name: {
                     "metrics": {
                         "vnstat_today": {"total_bytes": 1000, "rx_bytes": 700, "tx_bytes": 300},
                         "vnstat_this_month": {
@@ -5343,33 +5346,33 @@ async def test_async_setup_entry_creates_vnstat_sensors(
         e.entity_description.key: e for e in created if isinstance(e, OPNsenseVnstatSensor)
     }
 
-    assert key_to_entity["vnstat.igc0.vnstat_today"].entity_description.state_class is (
+    assert key_to_entity[f"vnstat.{interface_name}.vnstat_today"].entity_description.state_class is (
         SensorStateClass.TOTAL_INCREASING
     )
-    assert key_to_entity["vnstat.igc0.vnstat_this_month"].entity_description.state_class is (
+    assert key_to_entity[f"vnstat.{interface_name}.vnstat_this_month"].entity_description.state_class is (
         SensorStateClass.TOTAL_INCREASING
     )
-    assert key_to_entity["vnstat.igc0.vnstat_yesterday"].entity_description.state_class is (
+    assert key_to_entity[f"vnstat.{interface_name}.vnstat_yesterday"].entity_description.state_class is (
         SensorStateClass.MEASUREMENT
     )
-    assert key_to_entity["vnstat.igc0.vnstat_last_month"].entity_description.state_class is (
+    assert key_to_entity[f"vnstat.{interface_name}.vnstat_last_month"].entity_description.state_class is (
         SensorStateClass.MEASUREMENT
     )
-    assert key_to_entity["vnstat.igc0.vnstat_last_hour"].entity_description.state_class is (
+    assert key_to_entity[f"vnstat.{interface_name}.vnstat_last_hour"].entity_description.state_class is (
         SensorStateClass.MEASUREMENT
     )
-    assert key_to_entity["vnstat.igc0.vnstat_today"].entity_description.name == "vnStat: WAN: Today"
+    assert key_to_entity[f"vnstat.{interface_name}.vnstat_today"].entity_description.name == "vnStat: WAN: Today"
     assert (
-        key_to_entity["vnstat.igc0.vnstat_last_month"].entity_description.name
+        key_to_entity[f"vnstat.{interface_name}.vnstat_last_month"].entity_description.name
         == "vnStat: WAN: Last Month"
     )
 
     for key in (
-        "vnstat.igc0.vnstat_today",
-        "vnstat.igc0.vnstat_this_month",
-        "vnstat.igc0.vnstat_yesterday",
-        "vnstat.igc0.vnstat_last_month",
-        "vnstat.igc0.vnstat_last_hour",
+        f"vnstat.{interface_name}.vnstat_today",
+        f"vnstat.{interface_name}.vnstat_this_month",
+        f"vnstat.{interface_name}.vnstat_yesterday",
+        f"vnstat.{interface_name}.vnstat_last_month",
+        f"vnstat.{interface_name}.vnstat_last_hour",
     ):
         entity = key_to_entity[key]
         entity.hass = MagicMock()
@@ -5378,16 +5381,17 @@ async def test_async_setup_entry_creates_vnstat_sensors(
         entity._handle_coordinator_update()
         assert entity.available is True
 
-    today_entity = key_to_entity["vnstat.igc0.vnstat_today"]
+    today_entity = key_to_entity[f"vnstat.{interface_name}.vnstat_today"]
     assert today_entity.native_value == 1000
     attrs = today_entity.extra_state_attributes
     assert attrs is not None
     assert attrs.get("rx_bytes") == 700
     assert attrs.get("tx_bytes") == 300
-    assert key_to_entity["vnstat.igc0.vnstat_this_month"].native_value == 2000
-    assert key_to_entity["vnstat.igc0.vnstat_yesterday"].native_value == 900
-    assert key_to_entity["vnstat.igc0.vnstat_last_month"].native_value == 1500
-    assert key_to_entity["vnstat.igc0.vnstat_last_hour"].native_value == 50
+    assert attrs.get("interface") == interface_name
+    assert key_to_entity[f"vnstat.{interface_name}.vnstat_this_month"].native_value == 2000
+    assert key_to_entity[f"vnstat.{interface_name}.vnstat_yesterday"].native_value == 900
+    assert key_to_entity[f"vnstat.{interface_name}.vnstat_last_month"].native_value == 1500
+    assert key_to_entity[f"vnstat.{interface_name}.vnstat_last_hour"].native_value == 50
 
 
 @pytest.mark.asyncio

@@ -2202,18 +2202,14 @@ class OPNsenseVnstatSensor(OPNsenseSensor):
     @callback
     def _handle_coordinator_update(self) -> None:
         """Handle coordinator update."""
-        state: dict[str, Any] = self.coordinator.data
-        if not isinstance(state, MutableMapping):
-            self._mark_unavailable()
-            return
-
-        key_parts = self.entity_description.key.split(".")
-        if len(key_parts) != 3:
-            self._mark_unavailable()
-            return
-        _, interface_name, metric_name = key_parts
-
-        metric = dict_get(state, f"vnstat.interfaces.{interface_name}.metrics.{metric_name}", {})
+        # vnStat reports device names, which can contain dots (for example "vlan0.362"),
+        # so the interface cannot be looked up as part of a dotted path.
+        interface_and_metric = self.entity_description.key.removeprefix("vnstat.")
+        interface_name, _, metric_name = interface_and_metric.rpartition(".")
+        interfaces = self._mapping_at("vnstat.interfaces")
+        interface = interfaces.get(interface_name) if interfaces is not None else None
+        metrics = interface.get("metrics") if isinstance(interface, MutableMapping) else None
+        metric = metrics.get(metric_name) if isinstance(metrics, MutableMapping) else None
         if not isinstance(metric, MutableMapping):
             self._mark_unavailable()
             return
