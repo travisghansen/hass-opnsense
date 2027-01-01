@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.5.0](https://github.com/travisghansen/hass-opnsense/compare/v1.4.3...v1.5.0) (2026-12-28)
+
+
+### Features
+
+* **config_flow:** show Granular Sync categories in the same form ([#863](https://github.com/travisghansen/hass-opnsense/issues/863)) ([0be6987](https://github.com/travisghansen/hass-opnsense/commit/0be6987920a90e25be2cdfb2bb787b17151a49de))
+
+
+### Bug Fixes
+
+* **config_flow:** show text for every options flow error ([#866](https://github.com/travisghansen/hass-opnsense/issues/866)) ([a53831a](https://github.com/travisghansen/hass-opnsense/commit/a53831a958e9756aa1a88a1d48e6874172dc36ce))
+
+
+### Dependencies
+
+* **aiopnsense:** bump to 1.7.0 ([#865](https://github.com/travisghansen/hass-opnsense/issues/865)) ([8809347](https://github.com/travisghansen/hass-opnsense/commit/88093476d09533fee49fb6ef1418cba1210eee30))
+
 ## [1.4.3](https://github.com/travisghansen/hass-opnsense/compare/v1.4.2...v1.4.3) (2026-12-26)
 
 
